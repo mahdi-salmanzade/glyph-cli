@@ -1,0 +1,1740 @@
+#!/system/bin/sh
+# GlyphCLI v2.0.0 — Nothing Phone (4a) Pro Glyph LED Controller
+# Hardware: AW20144 LED Matrix Driver (LITEON), I2C 0x0020
+# Physical: 137 LEDs in a circular 13x13 grid
+# Author: IntZero
+
+VERSION="1.0.0"
+
+###############################################################################
+# Hardware paths
+###############################################################################
+SYSFS="/sys/class/leds/matrix-leds"
+DEVNODE="/dev/led_strips"
+BRIGHTNESS="$SYSFS/brightness"
+FRAME_BRIGHTNESS="$SYSFS/frame_brightness"
+SINGLE_BRIGHTNESS="$SYSFS/single_brightness"
+OPERATING_MODE="$SYSFS/operating_mode"
+EFFECT="$SYSFS/effect"
+IMAX="$SYSFS/imax"
+HWEN="$SYSFS/hwen"
+ALWAYS_ON="$SYSFS/always_on"
+TMPDIR="/data/local/tmp"
+FB="$TMPDIR/.glyph_fb"
+
+# Red indicator LED (PMIC LED controller, independent of Glyph matrix)
+LED_RED="/sys/class/leds/red"
+
+GRID=13
+NUM_LEDS=137
+MAX_B=4095
+DEF_B=4095
+
+###############################################################################
+# Grid mapping — circular mask
+# Row widths:  5  9  11 11 13 13 13 13 13 11 11 9  5  = 137
+# Row col_start: 4  2  1  1  0  0  0  0  0  1  1  2  4
+###############################################################################
+ROW_W="5 9 11 11 13 13 13 13 13 11 11 9 5"
+ROW_CS="4 2 1 1 0 0 0 0 0 1 1 2 4"
+# Physical index where each row starts
+ROW_OFF="0 5 14 25 36 49 62 75 88 101 112 123 132"
+
+# Get nth element from space-separated list
+_nth() { echo "$1" | cut -d' ' -f$(($2 + 1)); }
+
+# Convert grid (row, col) → physical LED index, or echo -1 if dead
+rc2led() {
+  local r=$1 c=$2
+  local cs=$(_nth "$ROW_CS" "$r")
+  local w=$(_nth "$ROW_W" "$r")
+  local off=$(_nth "$ROW_OFF" "$r")
+  local rel=$((c - cs))
+  if [ "$rel" -ge 0 ] && [ "$rel" -lt "$w" ]; then
+    echo $((off + rel))
+  else
+    echo -1
+  fi
+}
+
+###############################################################################
+# Framebuffer (137-entry file, one value per line)
+###############################################################################
+fb_clear() {
+  local i=0
+  : > "$FB"
+  while [ $i -lt $NUM_LEDS ]; do echo 0 >> "$FB"; i=$((i+1)); done
+}
+
+fb_fill() {
+  local v=${1:-$DEF_B} i=0
+  : > "$FB"
+  while [ $i -lt $NUM_LEDS ]; do echo "$v" >> "$FB"; i=$((i+1)); done
+}
+
+fb_set_led() {  # fb_set_led <physical_index> <brightness>
+  local idx=$(($1 + 1)) v=$2
+  [ "$idx" -le 0 ] || [ "$idx" -gt $NUM_LEDS ] && return
+  sed -i "${idx}s/.*/$v/" "$FB"
+}
+
+fb_set_pixel() {  # fb_set_pixel <row> <col> <brightness>
+  local led
+  led=$(rc2led "$1" "$2")
+  [ "$led" -eq -1 ] && return
+  fb_set_led "$led" "$3"
+}
+
+fb_flush() {
+  tr '\n' ' ' < "$FB" > "$FRAME_BRIGHTNESS"
+}
+
+###############################################################################
+# Terminal colors
+###############################################################################
+R=$'\033[1;31m'; G=$'\033[1;32m'; Y=$'\033[1;33m'
+C=$'\033[1;36m'; W=$'\033[1;37m'; D=$'\033[0;90m'; N=$'\033[0m'
+die()  { echo -e "${R}error:${N} $1" >&2; exit 1; }
+warn() { echo -e "${Y}warn:${N} $1" >&2; }
+info() { echo -e "${C}>>>${N} $1"; }
+
+check_root()   { [ "$(id -u)" -eq 0 ] || die "Root required. Run with su."; }
+check_device() { [ -d "$SYSFS" ] || die "AW20144 not found at $SYSFS"; }
+hw_on()  { echo 1 > "$OPERATING_MODE" 2>/dev/null; }
+hw_off() { echo 0 > "$OPERATING_MODE" 2>/dev/null; }
+
+clamp() {
+  local v=$1 lo=$2 hi=$3
+  [ "$v" -lt "$lo" ] 2>/dev/null && v=$lo
+  [ "$v" -gt "$hi" ] 2>/dev/null && v=$hi
+  echo "$v"
+}
+
+_sleep_ms() {
+  usleep $(($1 * 1000)) 2>/dev/null || {
+    local s=$(($1 / 1000)) ms=$(($1 % 1000))
+    [ $s -eq 0 ] && sleep "0.0${ms}" 2>/dev/null || sleep "${s}.${ms}" 2>/dev/null || sleep 0.05
+  }
+}
+
+###############################################################################
+# 5x7 Bitmap Font — column-major, bit0=top row
+# Each char: 5 hex bytes (10 hex digits). Covers ASCII 32-90 (space to Z).
+# Access: offset = (ascii - 32) * 10; substr FONT offset 10
+###############################################################################
+FONT=""
+FONT="${FONT}0000000000"  # 32 ' '
+FONT="${FONT}00005f0000"  # 33 '!'
+FONT="${FONT}0007000700"  # 34 '"'
+FONT="${FONT}147f147f14"  # 35 '#'
+FONT="${FONT}242a7f2a12"  # 36 '$'
+FONT="${FONT}2313086462"  # 37 '%'
+FONT="${FONT}3649552250"  # 38 '&'
+FONT="${FONT}0005030000"  # 39 '''
+FONT="${FONT}001c224100"  # 40 '('
+FONT="${FONT}0041221c00"  # 41 ')'
+FONT="${FONT}082a1c2a08"  # 42 '*'
+FONT="${FONT}08083e0808"  # 43 '+'
+FONT="${FONT}0050300000"  # 44 ','
+FONT="${FONT}0808080808"  # 45 '-'
+FONT="${FONT}0060600000"  # 46 '.'
+FONT="${FONT}2010080402"  # 47 '/'
+FONT="${FONT}3e5149453e"  # 48 '0'
+FONT="${FONT}00427f4000"  # 49 '1'
+FONT="${FONT}4261514946"  # 50 '2'
+FONT="${FONT}2141454b31"  # 51 '3'
+FONT="${FONT}1814127f10"  # 52 '4'
+FONT="${FONT}2745454539"  # 53 '5'
+FONT="${FONT}3c4a494930"  # 54 '6'
+FONT="${FONT}0171090503"  # 55 '7'
+FONT="${FONT}3649494936"  # 56 '8'
+FONT="${FONT}064949291e"  # 57 '9'
+FONT="${FONT}0036360000"  # 58 ':'
+FONT="${FONT}0056360000"  # 59 ';'
+FONT="${FONT}0008142241"  # 60 '<'
+FONT="${FONT}1414141414"  # 61 '='
+FONT="${FONT}4122140800"  # 62 '>'
+FONT="${FONT}0201510906"  # 63 '?'
+FONT="${FONT}324979413e"  # 64 '@'
+FONT="${FONT}7e1111117e"  # 65 'A'
+FONT="${FONT}7f49494936"  # 66 'B'
+FONT="${FONT}3e41414122"  # 67 'C'
+FONT="${FONT}7f4141221c"  # 68 'D'
+FONT="${FONT}7f49494941"  # 69 'E'
+FONT="${FONT}7f09090101"  # 70 'F'
+FONT="${FONT}3e41415132"  # 71 'G'
+FONT="${FONT}7f0808087f"  # 72 'H'
+FONT="${FONT}00417f4100"  # 73 'I'
+FONT="${FONT}2040413f01"  # 74 'J'
+FONT="${FONT}7f08142241"  # 75 'K'
+FONT="${FONT}7f40404040"  # 76 'L'
+FONT="${FONT}7f0204027f"  # 77 'M'
+FONT="${FONT}7f0408107f"  # 78 'N'
+FONT="${FONT}3e4141413e"  # 79 'O'
+FONT="${FONT}7f09090906"  # 80 'P'
+FONT="${FONT}3e4151215e"  # 81 'Q'
+FONT="${FONT}7f09192946"  # 82 'R'
+FONT="${FONT}4649494931"  # 83 'S'
+FONT="${FONT}01017f0101"  # 84 'T'
+FONT="${FONT}3f4040403f"  # 85 'U'
+FONT="${FONT}1f2040201f"  # 86 'V'
+FONT="${FONT}3f4038403f"  # 87 'W'
+FONT="${FONT}6314081463"  # 88 'X'
+FONT="${FONT}0708700807"  # 89 'Y'
+FONT="${FONT}6151494543"  # 90 'Z'
+
+# Get column data for a character. Returns 5 decimal values (one per column).
+# Each value's bits 0-6 represent rows 0-6 (top to bottom).
+_font_cols() {
+  local ch="$1"
+  local ascii=$(printf '%d' "'$ch")
+  # Uppercase if lowercase
+  [ "$ascii" -ge 97 ] && [ "$ascii" -le 122 ] && ascii=$((ascii - 32))
+  # Clamp to font range
+  [ "$ascii" -lt 32 ] || [ "$ascii" -gt 90 ] && ascii=32
+  local off=$(( (ascii - 32) * 10 ))
+  local hex="${FONT:$off:10}"
+  local c0=$((16#${hex:0:2}))
+  local c1=$((16#${hex:2:2}))
+  local c2=$((16#${hex:4:2}))
+  local c3=$((16#${hex:6:2}))
+  local c4=$((16#${hex:8:2}))
+  echo "$c0 $c1 $c2 $c3 $c4"
+}
+
+# Render a single font column onto the framebuffer at grid column gc.
+# The 7-row character is placed at rows 3-9 (vertically centered).
+_render_col() {
+  local gc=$1 coldata=$2 bright=${3:-$DEF_B}
+  local bit=0
+  while [ $bit -lt 7 ]; do
+    local gr=$((bit + 3))  # rows 3-9
+    if [ $(( coldata & (1 << bit) )) -ne 0 ]; then
+      fb_set_pixel "$gr" "$gc" "$bright"
+    fi
+    bit=$((bit + 1))
+  done
+}
+
+###############################################################################
+# BASIC CONTROL (v1)
+###############################################################################
+cmd_on() {
+  local v=${1:-255}; v=$(clamp "$v" 1 255); hw_on
+  echo "$v" > "$BRIGHTNESS"; info "Glyph ON at brightness $v"
+}
+cmd_off() {
+  echo 0 > "$BRIGHTNESS"; hw_off; info "Glyph OFF"
+}
+cmd_brightness() {
+  [ -z "$1" ] && { cat "$BRIGHTNESS" 2>/dev/null; return; }
+  local v; v=$(clamp "$1" 0 255); hw_on
+  echo "$v" > "$BRIGHTNESS"; info "Brightness $v/255"
+}
+cmd_set() {
+  [ -z "$2" ] && die "Usage: glyph set <index 0-136> <0-4095>"
+  hw_on; echo "$(clamp "$1" 0 136) $(clamp "$2" 0 4095)" > "$SINGLE_BRIGHTNESS" 2>/dev/null
+  info "LED[$1] = $2"
+}
+cmd_frame() {
+  [ -z "$1" ] && die "Usage: glyph frame <values|@file>"
+  hw_on
+  if [ "${1:0:1}" = "@" ]; then
+    cat "${1:1}" > "$FRAME_BRIGHTNESS"; info "Frame loaded from ${1:1}"
+  else
+    echo "$*" > "$FRAME_BRIGHTNESS"; info "Frame written"
+  fi
+}
+cmd_fill() {
+  local v=${1:-$DEF_B}; v=$(clamp "$v" 0 4095); hw_on
+  fb_fill "$v"; fb_flush; info "Filled at $v"
+}
+cmd_level() {
+  [ -z "$1" ] && die "Usage: glyph level <count> [brightness]"
+  local n=$(clamp "$1" 0 137) v=${2:-$DEF_B}; hw_on
+  fb_clear
+  local i=0; while [ $i -lt "$n" ]; do fb_set_led $i "$v"; i=$((i+1)); done
+  fb_flush; info "Level $n/$NUM_LEDS"
+}
+cmd_range() {
+  [ -z "$2" ] && die "Usage: glyph range <start> <end> [brightness]"
+  local s=$(clamp "$1" 0 136) e=$(clamp "$2" 0 136) v=${3:-$DEF_B}; hw_on
+  fb_clear
+  local i=$s; while [ $i -le "$e" ]; do fb_set_led $i "$v"; i=$((i+1)); done
+  fb_flush; info "Range [$s-$e]"
+}
+
+###############################################################################
+# RED INDICATOR LED (independent of Glyph matrix, hw blink via timer trigger)
+###############################################################################
+_led_off_all() {
+  echo none > "$LED_RED/trigger" 2>/dev/null
+  echo 0 > "$LED_RED/brightness" 2>/dev/null
+}
+
+_led_set() {  # _led_set <path> <brightness>
+  echo none > "$1/trigger" 2>/dev/null
+  echo "$2" > "$1/brightness" 2>/dev/null
+}
+
+_led_blink() {  # _led_blink <path> <brightness> <on_ms> <off_ms>
+  echo "$2" > "$1/brightness" 2>/dev/null
+  echo timer > "$1/trigger" 2>/dev/null
+  echo "$3" > "$1/delay_on" 2>/dev/null
+  echo "$4" > "$1/delay_off" 2>/dev/null
+}
+
+cmd_led() {
+  local action="${1:-on}" bright="${2:-255}" on_ms="${3:-500}" off_ms="${4:-500}"
+  bright=$(clamp "$bright" 0 255)
+
+  case "$action" in
+    on)
+      _led_set "$LED_RED" "$bright"
+      info "Red LED on ($bright)" ;;
+    off)
+      _led_off_all
+      info "Red LED off" ;;
+    blink)
+      _led_blink "$LED_RED" "$bright" "$on_ms" "$off_ms"
+      info "Red LED blink (${on_ms}ms on / ${off_ms}ms off)" ;;
+    *)
+      die "Usage: glyph red on [brightness] | off | blink [brightness] [on_ms off_ms]" ;;
+  esac
+}
+
+###############################################################################
+# PATTERNS (v1)
+###############################################################################
+cmd_alternate() {
+  local s=${1:-2} v=${2:-$DEF_B}; hw_on; fb_clear
+  local i=0; while [ $i -lt $NUM_LEDS ]; do
+    [ $((i % s)) -eq 0 ] && fb_set_led $i "$v"; i=$((i+1))
+  done; fb_flush; info "Alternate every $s"
+}
+cmd_gradient() {
+  local v=${1:-$DEF_B}; hw_on; fb_clear
+  local i=0; while [ $i -lt $NUM_LEDS ]; do
+    fb_set_led $i $((v * i / (NUM_LEDS - 1))); i=$((i+1))
+  done; fb_flush; info "Gradient 0→$v"
+}
+cmd_progress() {
+  [ -z "$1" ] && die "Usage: glyph progress <0-100> [brightness]"
+  local pct=$(clamp "$1" 0 100) v=${2:-$DEF_B}; hw_on
+  local n=$((NUM_LEDS * pct / 100)); fb_clear
+  local i=0; while [ $i -lt "$n" ]; do fb_set_led $i "$v"; i=$((i+1)); done
+  fb_flush; info "Progress ${pct}%"
+}
+
+###############################################################################
+# ANIMATIONS (v1)
+###############################################################################
+cmd_breathe() {
+  local spd=${1:-50} mx=${2:-255} mn=${3:-0}
+  info "Breathe — Ctrl+C to stop"; hw_on; fb_fill $DEF_B; fb_flush
+  trap 'cmd_off; exit 0' INT TERM
+  while true; do
+    local v=$mn; while [ $v -le $mx ]; do echo "$v" > "$BRIGHTNESS"; _sleep_ms $spd; v=$((v+5)); done
+    v=$mx; while [ $v -ge $mn ]; do echo "$v" > "$BRIGHTNESS"; _sleep_ms $spd; v=$((v-5)); done
+  done
+}
+cmd_wave() {
+  local spd=${1:-60} wl=${2:-20}; info "Wave — Ctrl+C to stop"; hw_on
+  trap 'cmd_off; exit 0' INT TERM
+  local off=0
+  while true; do
+    fb_clear; local i=0
+    while [ $i -lt $NUM_LEDS ]; do
+      local ph=$(( (i + off) % wl )) h=$((wl/2)) b
+      [ $ph -le $h ] && b=$((MAX_B * ph / h)) || b=$((MAX_B * (wl - ph) / h))
+      [ $b -lt 0 ] && b=0; [ $b -gt $MAX_B ] && b=$MAX_B
+      fb_set_led $i $b; i=$((i+1))
+    done; fb_flush; _sleep_ms $spd; off=$(( (off+1) % wl ))
+  done
+}
+cmd_snake() {
+  local spd=${1:-40} len=${2:-12}; info "Snake — Ctrl+C to stop"; hw_on
+  trap 'cmd_off; exit 0' INT TERM
+  local head=0
+  while true; do
+    fb_clear; local i=0
+    while [ $i -lt $NUM_LEDS ]; do
+      local d=$(( (i - head + NUM_LEDS) % NUM_LEDS ))
+      [ $d -lt "$len" ] && fb_set_led $i $((MAX_B * (len - d) / len))
+      i=$((i+1))
+    done; fb_flush; _sleep_ms $spd; head=$(( (head+1) % NUM_LEDS ))
+  done
+}
+cmd_sparkle() {
+  local spd=${1:-50} dens=${2:-20}; info "Sparkle — Ctrl+C to stop"; hw_on
+  trap 'cmd_off; exit 0' INT TERM
+  while true; do
+    fb_clear; local i=0
+    while [ $i -lt $NUM_LEDS ]; do
+      [ $((RANDOM % 100)) -lt "$dens" ] && fb_set_led $i $((RANDOM % 4096))
+      i=$((i+1))
+    done; fb_flush; _sleep_ms $spd
+  done
+}
+cmd_strobe() {
+  local spd=${1:-100} v=${2:-255}; info "Strobe — Ctrl+C to stop"; hw_on
+  trap 'cmd_off; exit 0' INT TERM
+  while true; do echo "$v" > "$BRIGHTNESS"; _sleep_ms $spd; echo 0 > "$BRIGHTNESS"; _sleep_ms $spd; done
+}
+cmd_sweep() {
+  local spd=${1:-20} v=${2:-$DEF_B}; info "Sweep — Ctrl+C to stop"; hw_on
+  trap 'cmd_off; exit 0' INT TERM
+  while true; do
+    local p=0; while [ $p -lt $NUM_LEDS ]; do
+      fb_clear; local i=0; while [ $i -le $p ]; do fb_set_led $i "$v"; i=$((i+1)); done
+      fb_flush; _sleep_ms $spd; p=$((p+1))
+    done
+    p=$((NUM_LEDS-1)); while [ $p -ge 0 ]; do
+      fb_clear; local i=0; while [ $i -le $p ]; do fb_set_led $i "$v"; i=$((i+1)); done
+      fb_flush; _sleep_ms $spd; p=$((p-1))
+    done
+  done
+}
+
+###############################################################################
+# TEXT & DISPLAY (v2)
+###############################################################################
+
+# Scrolling marquee text
+cmd_print() {
+  [ -z "$1" ] && die "Usage: glyph print <text> [speed] [brightness]"
+  local text="$1" spd=${2:-80} bright=${3:-$DEF_B}
+  text=$(echo "$text" | tr 'a-z' 'A-Z')
+  info "Print: \"$text\" — Ctrl+C to stop"
+  hw_on; trap 'cmd_off; exit 0' INT TERM
+
+  # Build column buffer: for each char, 5 data cols + 1 blank spacer
+  local cols="" total_cols=0
+  local ci=0
+  while [ $ci -lt ${#text} ]; do
+    local ch="${text:$ci:1}"
+    local cdata
+    cdata=$(_font_cols "$ch")
+    for cv in $cdata; do
+      cols="$cols $cv"
+      total_cols=$((total_cols + 1))
+    done
+    cols="$cols 0"  # 1-column space between chars
+    total_cols=$((total_cols + 1))
+    ci=$((ci + 1))
+  done
+  # Add 13 blank columns at start and end for scroll-in/out
+  local pad="" pi=0
+  while [ $pi -lt $GRID ]; do pad="$pad 0"; pi=$((pi+1)); done
+  cols="$pad $cols $pad"
+  total_cols=$((total_cols + GRID + GRID))
+
+  # Scroll loop
+  local scroll=0
+  while true; do
+    fb_clear
+    local gc=0
+    while [ $gc -lt $GRID ]; do
+      local src_col=$((scroll + gc))
+      [ $src_col -ge $total_cols ] && break
+      local colval=$(_nth "$cols" "$src_col")
+      [ -z "$colval" ] && colval=0
+      _render_col "$gc" "$colval" "$bright"
+      gc=$((gc + 1))
+    done
+    fb_flush
+    _sleep_ms "$spd"
+    scroll=$((scroll + 1))
+    [ $scroll -ge $((total_cols - GRID)) ] && scroll=0
+  done
+}
+
+# Display a big centered number (1-2 digits)
+cmd_number() {
+  [ -z "$1" ] && die "Usage: glyph number <number>"
+  local num="$1" bright=${2:-$DEF_B}
+  num=$(echo "$num" | tr -cd '0-9')
+  [ -z "$num" ] && die "Invalid number"
+  hw_on; fb_clear
+
+  local nchars=${#num}
+  # Total width: nchars * 5 + (nchars-1) spacing
+  local total_w=$(( nchars * 5 + (nchars - 1) ))
+  local start_col=$(( (GRID - total_w) / 2 ))
+  [ $start_col -lt 0 ] && start_col=0
+
+  local di=0
+  while [ $di -lt $nchars ]; do
+    local ch="${num:$di:1}"
+    local cdata
+    cdata=$(_font_cols "$ch")
+    local ci=0
+    for cv in $cdata; do
+      local gc=$((start_col + di * 6 + ci))
+      [ $gc -lt $GRID ] && _render_col "$gc" "$cv" "$bright"
+      ci=$((ci + 1))
+    done
+    di=$((di + 1))
+  done
+  fb_flush
+  info "Number: $num"
+}
+
+# Digital clock: show HH:MM, update every minute
+cmd_clock_digital() {
+  local bright=${1:-$DEF_B}
+  info "Digital clock — Ctrl+C to stop"; hw_on
+  trap 'cmd_off; exit 0' INT TERM
+  while true; do
+    local t; t=$(date +%H:%M 2>/dev/null || date +%R)
+    local text="$t"
+    text=$(echo "$text" | tr 'a-z' 'A-Z')
+    fb_clear
+    local cols="" ncols=0 ci=0
+    while [ $ci -lt ${#text} ]; do
+      local ch="${text:$ci:1}"
+      local cdata; cdata=$(_font_cols "$ch")
+      for cv in $cdata; do cols="$cols $cv"; ncols=$((ncols+1)); done
+      cols="$cols 0"; ncols=$((ncols+1))
+      ci=$((ci+1))
+    done
+    local off=$(( (GRID - ncols) / 2 ))
+    local gc=0
+    while [ $gc -lt $GRID ]; do
+      local src=$((gc - off))
+      if [ $src -ge 0 ] && [ $src -lt $ncols ]; then
+        local cv=$(_nth "$cols" "$src")
+        [ -n "$cv" ] && _render_col "$gc" "$cv" "$bright"
+      fi
+      gc=$((gc+1))
+    done
+    fb_flush; sleep 60
+  done
+}
+
+###############################################################################
+# ANALOG CLOCK
+# Sin/cos lookup table for 60 positions (0=12 o'clock, clockwise)
+# Scaled by 1000. SIN=col offset, COS=row offset from center.
+###############################################################################
+ACLK_SIN="0 105 208 309 407 500 588 669 743 809 866 914 951 978 995 1000 995 978 951 914 866 809 743 669 588 500 407 309 208 105 0 -105 -208 -309 -407 -500 -588 -669 -743 -809 -866 -914 -951 -978 -995 -1000 -995 -978 -951 -914 -866 -809 -743 -669 -588 -500 -407 -309 -208 -105"
+ACLK_COS="-1000 -995 -978 -951 -914 -866 -809 -743 -669 -588 -500 -407 -309 -208 -105 0 105 208 309 407 500 588 669 743 809 866 914 951 978 995 1000 995 978 951 914 866 809 743 669 588 500 407 309 208 105 0 -105 -208 -309 -407 -500 -588 -669 -743 -809 -866 -914 -951 -978 -995"
+# Hour marker positions (row, col) for 12,1,2,...,11
+ACLK_HR="0 1 3 6 9 11 12 11 9 6 3 1"
+ACLK_HC="6 9 11 12 11 9 6 3 1 0 1 3"
+
+# Place a single dot at (radius) distance from center at LUT position
+_dot_at() {
+  local pos=$1 radius=$2 bright=$3
+  local sin_v=$(_nth "$ACLK_SIN" "$pos")
+  local cos_v=$(_nth "$ACLK_COS" "$pos")
+  local pr pc
+  # Integer rounding: add 500 for positive, subtract 500 for negative
+  if [ $cos_v -ge 0 ]; then pr=$(( 6 + (cos_v * radius + 500) / 1000 ))
+  else pr=$(( 6 + (cos_v * radius - 500) / 1000 )); fi
+  if [ $sin_v -ge 0 ]; then pc=$(( 6 + (sin_v * radius + 500) / 1000 ))
+  else pc=$(( 6 + (sin_v * radius - 500) / 1000 )); fi
+  [ $pr -lt 0 ] && pr=0; [ $pr -ge $GRID ] && pr=$((GRID-1))
+  [ $pc -lt 0 ] && pc=0; [ $pc -ge $GRID ] && pc=$((GRID-1))
+  fb_set_pixel $pr $pc "$bright"
+}
+
+# Draw a 2x2 block at a position on a given radius
+_block_at() {
+  local pos=$1 radius=$2 bright=$3
+  local sin_v=$(_nth "$ACLK_SIN" "$pos")
+  local cos_v=$(_nth "$ACLK_COS" "$pos")
+  local cr cc
+  if [ $cos_v -ge 0 ]; then cr=$(( 6 + (cos_v * radius + 500) / 1000 ))
+  else cr=$(( 6 + (cos_v * radius - 500) / 1000 )); fi
+  if [ $sin_v -ge 0 ]; then cc=$(( 6 + (sin_v * radius + 500) / 1000 ))
+  else cc=$(( 6 + (sin_v * radius - 500) / 1000 )); fi
+  # 2x2 block: the pixel and one neighbor toward center
+  fb_set_pixel $cr $cc "$bright"
+  # Bias the second pixel toward center (6,6)
+  local dr=0 dc=0
+  [ $cr -lt 6 ] && dr=1; [ $cr -gt 6 ] && dr=-1
+  [ $cc -lt 6 ] && dc=1; [ $cc -gt 6 ] && dc=-1
+  local pr=$((cr + dr)) pc=$((cc + dc))
+  [ $pr -ge 0 ] && [ $pr -lt $GRID ] && [ $pc -ge 0 ] && [ $pc -lt $GRID ] && \
+    fb_set_pixel $pr $pc "$bright"
+  # Also set the two adjacent to make a 2x2 feel
+  pr=$((cr + dr)); pc=$cc
+  [ $pr -ge 0 ] && [ $pr -lt $GRID ] && fb_set_pixel $pr $pc "$bright"
+  pr=$cr; pc=$((cc + dc))
+  [ $pc -ge 0 ] && [ $pc -lt $GRID ] && fb_set_pixel $pr $pc "$bright"
+}
+
+cmd_clock_analog() {
+  info "Analog clock — Ctrl+C to stop"; hw_on
+  trap 'cmd_off; exit 0' INT TERM
+
+  while true; do
+    fb_clear
+
+    # 1. Hour markers — 12 dots on outer ring (radius 6)
+    local hm=0
+    while [ $hm -lt 12 ]; do
+      local mr=$(_nth "$ACLK_HR" $hm)
+      local mc=$(_nth "$ACLK_HC" $hm)
+      if [ $hm -eq 0 ] || [ $hm -eq 3 ] || [ $hm -eq 6 ] || [ $hm -eq 9 ]; then
+        fb_set_pixel "$mr" "$mc" 800
+      else
+        fb_set_pixel "$mr" "$mc" 400
+      fi
+      hm=$((hm + 1))
+    done
+
+    # 2. Read current time
+    local hour min
+    hour=$(date +%H 2>/dev/null); hour=${hour#0}
+    min=$(date +%M 2>/dev/null); min=${min#0}
+    [ -z "$hour" ] && hour=0; [ -z "$min" ] && min=0
+    [ $hour -ge 12 ] && hour=$((hour - 12))
+
+    # 3. Hour — bright dot on inner ring (radius 3)
+    local hour_pos=$(( hour * 5 + min / 12 ))
+    [ $hour_pos -ge 60 ] && hour_pos=$((hour_pos - 60))
+    _dot_at $hour_pos 3 $MAX_B
+
+    # 4. Minute — dot on outer ring (radius 5)
+    _dot_at $min 5 2000
+
+    # 5. Center dot
+    fb_set_pixel 6 6 $MAX_B
+
+    fb_flush
+    sleep 1
+  done
+}
+
+# Clock dispatcher
+cmd_clock() {
+  case "$1" in
+    --analog|-a|analog) shift; cmd_clock_analog "$@" ;;
+    *) cmd_clock_digital "$@" ;;
+  esac
+}
+
+# Countdown timer
+cmd_countdown() {
+  [ -z "$1" ] && die "Usage: glyph countdown <seconds>"
+  local secs=$1 bright=${2:-$DEF_B}
+  info "Countdown from $secs"; hw_on
+  trap 'cmd_off; exit 0' INT TERM
+  while [ $secs -ge 0 ]; do
+    # Display the number
+    fb_clear
+    local num="$secs"
+    local nchars=${#num}
+    local total_w=$((nchars * 5 + (nchars - 1)))
+    local start_col=$(( (GRID - total_w) / 2 ))
+    [ $start_col -lt 0 ] && start_col=0
+    local di=0
+    while [ $di -lt $nchars ]; do
+      local ch="${num:$di:1}"
+      local cdata; cdata=$(_font_cols "$ch")
+      local ci=0
+      for cv in $cdata; do
+        local gc=$((start_col + di * 6 + ci))
+        [ $gc -lt $GRID ] && _render_col "$gc" "$cv" "$bright"
+        ci=$((ci+1))
+      done
+      di=$((di+1))
+    done
+    fb_flush
+    [ $secs -eq 0 ] && break
+    sleep 1
+    secs=$((secs - 1))
+  done
+  # Blink at zero
+  local blink=0
+  while [ $blink -lt 6 ]; do
+    echo 255 > "$BRIGHTNESS"; _sleep_ms 200
+    echo 0 > "$BRIGHTNESS"; _sleep_ms 200
+    blink=$((blink+1))
+  done
+  cmd_off
+}
+
+###############################################################################
+# REACTIVE (v2)
+###############################################################################
+
+# Battery level display
+cmd_battery() {
+  local pct
+  pct=$(cat /sys/class/power_supply/battery/capacity 2>/dev/null)
+  [ -z "$pct" ] && die "Cannot read battery level"
+  local n=$((NUM_LEDS * pct / 100))
+  hw_on; fb_clear
+  local i=0; while [ $i -lt "$n" ]; do
+    # Green-ish brightness gradient
+    fb_set_led $i $DEF_B; i=$((i+1))
+  done; fb_flush
+  info "Battery: ${pct}% ($n/$NUM_LEDS LEDs)"
+}
+
+# CPU load → LED brightness (live)
+cmd_cpu() {
+  local spd=${1:-500}
+  info "CPU monitor — Ctrl+C to stop"; hw_on
+  trap 'cmd_off; exit 0' INT TERM
+  while true; do
+    # Read CPU usage from /proc/stat
+    local line
+    line=$(head -1 /proc/stat)
+    local user nice sys idle iow irq sirq
+    set -- $line
+    shift  # skip "cpu"
+    user=$1 nice=$2 sys=$3 idle=$4 iow=$5 irq=$6 sirq=$7
+    local total=$((user + nice + sys + idle + iow + irq + sirq))
+    local busy=$((total - idle))
+    sleep 0.3
+    local line2
+    line2=$(head -1 /proc/stat)
+    set -- $line2
+    shift
+    local user2=$1 nice2=$2 sys2=$3 idle2=$4 iow2=$5 irq2=$6 sirq2=$7
+    local total2=$((user2 + nice2 + sys2 + idle2 + iow2 + irq2 + sirq2))
+    local busy2=$((total2 - idle2))
+    local dt=$((total2 - total))
+    local db=$((busy2 - busy))
+    local pct=0
+    [ $dt -gt 0 ] && pct=$((100 * db / dt))
+    local n=$((NUM_LEDS * pct / 100))
+    fb_clear
+    local i=0; while [ $i -lt "$n" ]; do
+      local b=$(( MAX_B * (i + 1) / n ))
+      fb_set_led $i $b; i=$((i+1))
+    done; fb_flush
+    _sleep_ms "$spd"
+  done
+}
+
+# Notification flash (watches logcat for notification events)
+cmd_notify() {
+  info "Notification watcher — Ctrl+C to stop"; hw_on
+  trap 'cmd_off; exit 0' INT TERM
+  logcat -c 2>/dev/null
+  logcat -s NotificationService:I 2>/dev/null | while IFS= read -r line; do
+    # Flash a burst pattern
+    fb_fill $DEF_B; fb_flush; _sleep_ms 150
+    fb_clear; fb_flush; _sleep_ms 100
+    fb_fill $DEF_B; fb_flush; _sleep_ms 150
+    fb_clear; fb_flush
+  done
+}
+
+# Audio visualizer — reads system music volume + playback state,
+# drives a 13-column bouncing EQ. Each column has momentum, gravity,
+# and responds to the music volume level. When no music plays, bars decay.
+cmd_visualizer() {
+  local spd=${1:-40}
+  info "Visualizer — Ctrl+C to stop"; hw_on
+  trap 'cmd_off; exit 0' INT TERM
+
+  # 13 bar heights (0-12) and velocities
+  local bars="0 0 0 0 0 0 0 0 0 0 0 0 0"
+  local peaks="0 0 0 0 0 0 0 0 0 0 0 0 0"
+  local frame=0
+
+  # Stash initial volume state
+  echo "0 0" > "$TMPDIR/.glyph_vol"
+
+  while true; do
+    # Sample music volume and playback state every 10 frames
+    local vol=0 playing=0
+    if [ $((frame % 10)) -eq 0 ]; then
+      local vline
+      vline=$(dumpsys audio 2>/dev/null | grep -A6 "STREAM_MUSIC:" | grep "streamVolume" | head -1)
+      vol=$(echo "$vline" | grep -o '[0-9]*$')
+      [ -z "$vol" ] && vol=0
+      local pstate
+      pstate=$(dumpsys media_session 2>/dev/null | grep "state=PlaybackState" | grep -c "state=3") 2>/dev/null
+      [ "$pstate" -gt 0 ] 2>/dev/null && playing=1
+      echo "$vol $playing" > "$TMPDIR/.glyph_vol"
+    else
+      read vol playing < "$TMPDIR/.glyph_vol" 2>/dev/null
+      [ -z "$vol" ] && vol=0; [ -z "$playing" ] && playing=0
+    fi
+
+    # Energy: scale volume (0-16) to 0-12
+    local energy=0
+    [ "$playing" -eq 1 ] 2>/dev/null && [ "$vol" -gt 0 ] 2>/dev/null && \
+      energy=$(( vol * GRID / 16 ))
+
+    fb_clear
+    local new_bars="" new_peaks="" col=0
+    for bar in $bars; do
+      local peak=$(_nth "$peaks" $col)
+      [ -z "$peak" ] && peak=0
+      local target=0
+
+      if [ "$energy" -gt 0 ] 2>/dev/null; then
+        local dist=$((col - 6)); [ $dist -lt 0 ] && dist=$((-dist))
+        local band_weight=$(( GRID - dist ))
+        local rand_range=$(( energy / 2 + 1 ))
+        target=$(( energy * band_weight / 9 + (RANDOM % rand_range) ))
+        [ $target -gt $GRID ] && target=$GRID
+        local phase=$(( (frame + col * 3) % 8 ))
+        [ $phase -gt 4 ] && target=$(( target * (8 - phase) / 4 ))
+      fi
+
+      # Smoothing
+      if [ "$target" -gt "$bar" ] 2>/dev/null; then
+        bar=$(( bar + (target - bar + 1) / 2 ))
+      else
+        bar=$(( bar - 1 ))
+        [ $bar -lt 0 ] && bar=0
+      fi
+
+      # Peak dot
+      [ "$bar" -gt "$peak" ] 2>/dev/null && peak=$bar
+      [ $((frame % 3)) -eq 0 ] && [ "$peak" -gt 0 ] 2>/dev/null && peak=$((peak - 1))
+      [ "$peak" -gt $GRID ] 2>/dev/null && peak=$GRID
+
+      # Draw column from bottom up
+      if [ "$bar" -gt 0 ] 2>/dev/null; then
+        local row=$((GRID - 1)) drawn=0
+        while [ $drawn -lt "$bar" ] && [ $row -ge 0 ]; do
+          local b=$(( MAX_B * (drawn + 1) / bar ))
+          [ $b -gt $MAX_B ] && b=$MAX_B
+          fb_set_pixel $row $col $b
+          row=$((row - 1)); drawn=$((drawn + 1))
+        done
+      fi
+      # Peak dot above bar
+      if [ "$peak" -gt "$bar" ] 2>/dev/null; then
+        local peak_row=$((GRID - 1 - peak))
+        [ $peak_row -ge 0 ] && [ $peak_row -lt $GRID ] && fb_set_pixel $peak_row $col 1500
+      fi
+
+      new_bars="$new_bars $bar"
+      new_peaks="$new_peaks $peak"
+      col=$((col + 1))
+    done
+    bars="$new_bars"; peaks="$new_peaks"
+    fb_flush; _sleep_ms "$spd"
+    frame=$((frame + 1))
+  done
+}
+
+# Backward compat alias
+cmd_music() { cmd_visualizer "$@"; }
+
+# Dashboard: battery + CPU + network as three concentric rings
+cmd_dashboard() {
+  local spd=${1:-2000}
+  info "Dashboard — Ctrl+C to stop"; hw_on
+  trap 'cmd_off; exit 0' INT TERM
+
+  # Read initial network bytes for delta calculation
+  local prev_rx=0 prev_tx=0
+  local netline
+  netline=$(grep wlan0 /proc/net/dev 2>/dev/null)
+  if [ -n "$netline" ]; then
+    set -- $netline
+    prev_rx=$2; prev_tx=$((${10}))
+  fi
+
+  while true; do
+    # --- Battery (outer ring, radius 5-6) ---
+    local bat
+    bat=$(cat /sys/class/power_supply/battery/capacity 2>/dev/null)
+    [ -z "$bat" ] && bat=0
+    # Map 0-100% to 0-12 positions around the outer ring
+    local bat_fill=$(( bat * 12 / 100 ))
+
+    # --- CPU (middle ring, radius 3-4) ---
+    local line1; line1=$(head -1 /proc/stat)
+    set -- $line1; shift
+    local u1=$1 n1=$2 s1=$3 id1=$4 io1=$5 ir1=$6 si1=$7
+    local t1=$((u1+n1+s1+id1+io1+ir1+si1)) b1=$((t1-id1))
+    sleep 0.5
+    local line2; line2=$(head -1 /proc/stat)
+    set -- $line2; shift
+    local u2=$1 n2=$2 s2=$3 id2=$4 io2=$5 ir2=$6 si2=$7
+    local t2=$((u2+n2+s2+id2+io2+ir2+si2)) b2=$((t2-id2))
+    local dt=$((t2-t1)) db=$((b2-b1)) cpu_pct=0
+    [ $dt -gt 0 ] && cpu_pct=$((100 * db / dt))
+    local cpu_fill=$(( cpu_pct * 12 / 100 ))
+
+    # --- Network (inner ring, radius 1-2) ---
+    local cur_rx=0 cur_tx=0
+    netline=$(grep wlan0 /proc/net/dev 2>/dev/null)
+    if [ -n "$netline" ]; then
+      set -- $netline
+      cur_rx=$2; cur_tx=$((${10}))
+    fi
+    local delta_rx=$((cur_rx - prev_rx)) delta_tx=$((cur_tx - prev_tx))
+    prev_rx=$cur_rx; prev_tx=$cur_tx
+    local net_total=$((delta_rx + delta_tx))
+    # Scale: 0 bytes = 0, >500KB/interval = full
+    local net_fill=$(( net_total / 40000 ))
+    [ $net_fill -gt 12 ] && net_fill=12
+
+    # --- Render three concentric rings ---
+    fb_clear
+
+    # Outer ring (battery): walk 12 positions at radius ~5.5
+    local pos=0
+    while [ $pos -lt 12 ]; do
+      local lut_pos=$((pos * 5))  # map to 60-position LUT
+      if [ $pos -lt $bat_fill ]; then
+        _dot_at $lut_pos 6 1500    # lit
+      else
+        _dot_at $lut_pos 6 150     # dim outline
+      fi
+      pos=$((pos + 1))
+    done
+
+    # Middle ring (CPU): walk 12 positions at radius ~3.5
+    pos=0
+    while [ $pos -lt 12 ]; do
+      local lut_pos=$((pos * 5))
+      if [ $pos -lt $cpu_fill ]; then
+        _dot_at $lut_pos 4 2500
+      else
+        _dot_at $lut_pos 4 100
+      fi
+      pos=$((pos + 1))
+    done
+
+    # Inner ring (network): walk 12 positions at radius ~2
+    pos=0
+    while [ $pos -lt 12 ]; do
+      local lut_pos=$((pos * 5))
+      if [ $pos -lt $net_fill ]; then
+        _dot_at $lut_pos 2 $MAX_B
+      else
+        _dot_at $lut_pos 2 80
+      fi
+      pos=$((pos + 1))
+    done
+
+    # Center dot always on
+    fb_set_pixel 6 6 800
+
+    fb_flush
+    sleep $((spd / 1000))
+  done
+}
+
+###############################################################################
+# FUN & GAMES (v2)
+###############################################################################
+
+# Matrix-style digital rain
+cmd_rain() {
+  local spd=${1:-70} dens=${2:-3}
+  info "Rain — Ctrl+C to stop"; hw_on
+  trap 'cmd_off; exit 0' INT TERM
+  # Track drop position per column (13 columns)
+  local drops="0 0 0 0 0 0 0 0 0 0 0 0 0"
+  local active="0 0 0 0 0 0 0 0 0 0 0 0 0"
+  while true; do
+    fb_clear
+    local new_drops="" new_active="" col=0
+    for drop in $drops; do
+      local act=$(_nth "$active" $col)
+      if [ "$act" -eq 0 ]; then
+        # Chance to spawn
+        [ $((RANDOM % GRID)) -lt "$dens" ] && { act=1; drop=0; }
+      fi
+      if [ "$act" -eq 1 ]; then
+        # Draw the drop trail
+        local trail=4 r=$drop
+        while [ $r -ge 0 ] && [ $trail -gt 0 ]; do
+          local b=$(( MAX_B * trail / 4 ))
+          fb_set_pixel $r $col $b
+          r=$((r - 1)); trail=$((trail - 1))
+        done
+        drop=$((drop + 1))
+        [ $drop -ge $((GRID + 4)) ] && { act=0; drop=0; }
+      fi
+      new_drops="$new_drops $drop"
+      new_active="$new_active $act"
+      col=$((col + 1))
+    done
+    drops="$new_drops"; active="$new_active"
+    fb_flush; _sleep_ms "$spd"
+  done
+}
+
+# Fireworks — random bursts from center
+cmd_fireworks() {
+  local spd=${1:-80}
+  info "Fireworks — Ctrl+C to stop"; hw_on
+  trap 'cmd_off; exit 0' INT TERM
+  while true; do
+    # Pick random center
+    local cx=$((RANDOM % 7 + 3)) cy=$((RANDOM % 7 + 3))
+    local radius=0
+    while [ $radius -le 6 ]; do
+      fb_clear
+      # Draw expanding ring
+      local r=0
+      while [ $r -lt $GRID ]; do
+        local c=0
+        while [ $c -lt $GRID ]; do
+          local dr=$((r - cy)) dc=$((c - cx))
+          local dist_sq=$((dr*dr + dc*dc))
+          local r2=$((radius * radius))
+          local r2_inner=$(( (radius-1) * (radius-1) ))
+          if [ $dist_sq -le $r2 ] && [ $dist_sq -ge $r2_inner ]; then
+            local b=$(( MAX_B * (7 - radius) / 7 ))
+            [ $b -lt 0 ] && b=0
+            fb_set_pixel $r $c $b
+          fi
+          c=$((c+1))
+        done
+        r=$((r+1))
+      done
+      fb_flush; _sleep_ms "$spd"
+      radius=$((radius + 1))
+    done
+    fb_clear; fb_flush; _sleep_ms 300
+  done
+}
+
+# Dice roll
+cmd_dice() {
+  local bright=${1:-$DEF_B}
+  info "Rolling dice..."; hw_on
+  # Animate random numbers
+  local spins=10
+  while [ $spins -gt 0 ]; do
+    local n=$((RANDOM % 6 + 1))
+    fb_clear
+    local cdata; cdata=$(_font_cols "$n")
+    local start=$(( (GRID - 5) / 2 )) ci=0
+    for cv in $cdata; do
+      _render_col $((start + ci)) "$cv" "$bright"; ci=$((ci+1))
+    done; fb_flush
+    _sleep_ms $((50 + (10 - spins) * 30))
+    spins=$((spins - 1))
+  done
+  local result=$((RANDOM % 6 + 1))
+  fb_clear
+  local cdata; cdata=$(_font_cols "$result")
+  local start=$(( (GRID - 5) / 2 )) ci=0
+  for cv in $cdata; do
+    _render_col $((start + ci)) "$cv" "$bright"; ci=$((ci+1))
+  done; fb_flush
+  info "Rolled: $result"
+}
+
+# Morse code
+cmd_morse() {
+  [ -z "$1" ] && die "Usage: glyph morse <text>"
+  local text="$1" bright=${2:-$DEF_B} unit=${3:-200}
+  text=$(echo "$text" | tr 'a-z' 'A-Z')
+  info "Morse: \"$text\""
+  hw_on; fb_fill "$bright"; fb_flush
+  # Morse table
+  local MORSE_A=".-" MORSE_B="-..." MORSE_C="-.-." MORSE_D="-.." MORSE_E="."
+  local MORSE_F="..-." MORSE_G="--." MORSE_H="...." MORSE_I=".." MORSE_J=".---"
+  local MORSE_K="-.-" MORSE_L=".-.." MORSE_M="--" MORSE_N="-." MORSE_O="---"
+  local MORSE_P=".--." MORSE_Q="--.-" MORSE_R=".-." MORSE_S="..." MORSE_T="-"
+  local MORSE_U="..-" MORSE_V="...-" MORSE_W=".--" MORSE_X="-..-" MORSE_Y="-.--"
+  local MORSE_Z="--.."
+  local MORSE_0="-----" MORSE_1=".----" MORSE_2="..---" MORSE_3="...--"
+  local MORSE_4="....-" MORSE_5="....." MORSE_6="-...." MORSE_7="--..."
+  local MORSE_8="---.." MORSE_9="----."
+
+  local ci=0
+  while [ $ci -lt ${#text} ]; do
+    local ch="${text:$ci:1}"
+    if [ "$ch" = " " ]; then
+      echo 0 > "$BRIGHTNESS"; _sleep_ms $((unit * 7))
+    else
+      local code=""
+      eval "code=\$MORSE_$ch" 2>/dev/null
+      [ -z "$code" ] && { ci=$((ci+1)); continue; }
+      local si=0
+      while [ $si -lt ${#code} ]; do
+        local sym="${code:$si:1}"
+        echo 255 > "$BRIGHTNESS"
+        if [ "$sym" = "." ]; then
+          _sleep_ms $unit        # dit
+        else
+          _sleep_ms $((unit * 3))  # dah
+        fi
+        echo 0 > "$BRIGHTNESS"
+        _sleep_ms $unit  # intra-char gap
+        si=$((si+1))
+      done
+      _sleep_ms $((unit * 2))  # inter-char gap (total 3 units)
+    fi
+    ci=$((ci+1))
+  done
+  cmd_off
+}
+
+# Heartbeat — pulsing heart shape
+cmd_heartbeat() {
+  local spd=${1:-60}
+  info "Heartbeat — Ctrl+C to stop"; hw_on
+  trap 'cmd_off; exit 0' INT TERM
+  # Heart shape on 13x13 grid (hand-crafted)
+  # Rows 2-10, centered
+  local HEART_R="3 4 5 5 5 6 6 6 7 7 7 8 8 8 9 9 9 10 2 2 3 3 3 4 4 4 2 2 3 3 3 4 4 4 5 5 5 6 6 7"
+  local HEART_C="6 5 4 5 6 5 6 7 6 7 8 7 8 9 8 9 10 9 4 5 3 4 5 4 5 6 7 8 7 8 9 7 8 9 7 8 9 7 8 7"
+  # Simplified: just use a filled heart pattern
+  while true; do
+    # Systole (bright)
+    fb_clear
+    local idx=0
+    for r in $HEART_R; do
+      local c=$(_nth "$HEART_C" $idx)
+      fb_set_pixel "$r" "$c" $DEF_B
+      idx=$((idx+1))
+    done
+    fb_flush; echo 255 > "$BRIGHTNESS"
+    _sleep_ms $((spd * 3))
+    # Diastole (dim)
+    echo 80 > "$BRIGHTNESS"
+    _sleep_ms $((spd * 2))
+    # Pause
+    echo 40 > "$BRIGHTNESS"
+    _sleep_ms $((spd * 5))
+  done
+}
+
+# Conway's Game of Life
+cmd_gameoflife() {
+  local spd=${1:-200}
+  info "Game of Life — Ctrl+C to stop"; hw_on
+  trap 'cmd_off; exit 0' INT TERM
+
+  # Initialize random state in /data/local/tmp/.glyph_gol
+  local GOL="$TMPDIR/.glyph_gol"
+  local GOL2="$TMPDIR/.glyph_gol2"
+  : > "$GOL"
+  local r=0
+  while [ $r -lt $GRID ]; do
+    local c=0 row=""
+    while [ $c -lt $GRID ]; do
+      [ $((RANDOM % 3)) -eq 0 ] && row="${row}1" || row="${row}0"
+      c=$((c+1))
+    done
+    echo "$row" >> "$GOL"
+    r=$((r+1))
+  done
+
+  local gen=0
+  while true; do
+    # Render current state
+    fb_clear
+    r=0
+    while [ $r -lt $GRID ]; do
+      local row
+      row=$(sed -n "$((r+1))p" "$GOL")
+      local c=0
+      while [ $c -lt $GRID ]; do
+        local cell="${row:$c:1}"
+        [ "$cell" = "1" ] && fb_set_pixel $r $c $DEF_B
+        c=$((c+1))
+      done
+      r=$((r+1))
+    done
+    fb_flush
+
+    # Compute next generation
+    : > "$GOL2"
+    r=0
+    while [ $r -lt $GRID ]; do
+      local c=0 newrow=""
+      while [ $c -lt $GRID ]; do
+        # Count neighbors
+        local neighbors=0
+        local dr=-1
+        while [ $dr -le 1 ]; do
+          local dc=-1
+          while [ $dc -le 1 ]; do
+            if [ $dr -ne 0 ] || [ $dc -ne 0 ]; then
+              local nr=$(( (r + dr + GRID) % GRID ))
+              local nc=$(( (c + dc + GRID) % GRID ))
+              local nrow
+              nrow=$(sed -n "$((nr+1))p" "$GOL")
+              [ "${nrow:$nc:1}" = "1" ] && neighbors=$((neighbors+1))
+            fi
+            dc=$((dc+1))
+          done
+          dr=$((dr+1))
+        done
+        local cur
+        cur=$(sed -n "$((r+1))p" "$GOL")
+        cur="${cur:$c:1}"
+        if [ "$cur" = "1" ]; then
+          [ $neighbors -eq 2 ] || [ $neighbors -eq 3 ] && newrow="${newrow}1" || newrow="${newrow}0"
+        else
+          [ $neighbors -eq 3 ] && newrow="${newrow}1" || newrow="${newrow}0"
+        fi
+        c=$((c+1))
+      done
+      echo "$newrow" >> "$GOL2"
+      r=$((r+1))
+    done
+    mv "$GOL2" "$GOL"
+    gen=$((gen+1))
+    # Re-seed if stale (every 100 gens)
+    if [ $((gen % 100)) -eq 0 ]; then
+      : > "$GOL"; r=0
+      while [ $r -lt $GRID ]; do
+        local c=0 row=""
+        while [ $c -lt $GRID ]; do
+          [ $((RANDOM % 3)) -eq 0 ] && row="${row}1" || row="${row}0"
+          c=$((c+1))
+        done
+        echo "$row" >> "$GOL"; r=$((r+1))
+      done
+    fi
+    _sleep_ms "$spd"
+  done
+}
+
+# Auto-playing Pong
+cmd_pong() {
+  local spd=${1:-100}
+  info "Pong — Ctrl+C to stop"; hw_on
+  trap 'cmd_off; exit 0' INT TERM
+
+  local bx=6 by=6 dx=1 dy=1
+  local paddle_l=5 paddle_r=5  # paddle center row
+  local paddle_h=3  # paddle half-height
+
+  while true; do
+    fb_clear
+    # Draw paddles (column 0 and 12)
+    local pr=$((paddle_l - paddle_h))
+    while [ $pr -le $((paddle_l + paddle_h)) ]; do
+      [ $pr -ge 0 ] && [ $pr -lt $GRID ] && fb_set_pixel $pr 0 $DEF_B
+      pr=$((pr+1))
+    done
+    pr=$((paddle_r - paddle_h))
+    while [ $pr -le $((paddle_r + paddle_h)) ]; do
+      [ $pr -ge 0 ] && [ $pr -lt $GRID ] && fb_set_pixel $pr 12 $DEF_B
+      pr=$((pr+1))
+    done
+    # Draw ball
+    fb_set_pixel $by $bx $DEF_B
+    fb_flush
+
+    # Move ball
+    bx=$((bx + dx)); by=$((by + dy))
+
+    # Bounce top/bottom
+    [ $by -le 0 ] && { by=0; dy=1; }
+    [ $by -ge $((GRID-1)) ] && { by=$((GRID-1)); dy=-1; }
+
+    # Bounce off paddles
+    if [ $bx -le 1 ]; then
+      local diff=$((by - paddle_l))
+      [ $diff -lt 0 ] && diff=$((-diff))
+      if [ $diff -le $paddle_h ]; then
+        dx=1; bx=1
+      else
+        bx=6; by=6  # reset
+      fi
+    fi
+    if [ $bx -ge $((GRID-2)) ]; then
+      local diff=$((by - paddle_r))
+      [ $diff -lt 0 ] && diff=$((-diff))
+      if [ $diff -le $paddle_h ]; then
+        dx=-1; bx=$((GRID-2))
+      else
+        bx=6; by=6  # reset
+      fi
+    fi
+
+    # AI: paddles track ball
+    [ $paddle_l -lt $by ] && paddle_l=$((paddle_l + 1))
+    [ $paddle_l -gt $by ] && paddle_l=$((paddle_l - 1))
+    [ $paddle_r -lt $by ] && paddle_r=$((paddle_r + 1))
+    [ $paddle_r -gt $by ] && paddle_r=$((paddle_r - 1))
+
+    _sleep_ms "$spd"
+  done
+}
+
+###############################################################################
+# UTILITY (v2)
+###############################################################################
+
+# Interactive LED mapper
+cmd_map() {
+  info "LED Map — type LED index (0-136) to light it, 'q' to quit"
+  hw_on
+  while true; do
+    printf "LED index> "
+    read -r idx
+    [ "$idx" = "q" ] || [ "$idx" = "quit" ] && break
+    [ -z "$idx" ] && continue
+    idx=$(clamp "$idx" 0 136)
+    fb_clear; fb_set_led "$idx" $DEF_B; fb_flush
+    # Find grid position
+    local found_r=-1 found_c=-1 ri=0
+    for roff in $ROW_OFF; do
+      local w=$(_nth "$ROW_W" $ri)
+      local cs=$(_nth "$ROW_CS" $ri)
+      if [ "$idx" -ge "$roff" ] && [ "$idx" -lt $((roff + w)) ]; then
+        found_r=$ri
+        found_c=$((idx - roff + cs))
+        break
+      fi
+      ri=$((ri+1))
+    done
+    echo "  LED[$idx] → grid($found_r, $found_c)"
+  done
+  cmd_off
+}
+
+# Record frames to a file
+cmd_record() {
+  [ -z "$1" ] && die "Usage: glyph record <output_file> [interval_ms]"
+  local outf="$1" interval=${2:-100}
+  info "Recording to $outf (${interval}ms) — Ctrl+C to stop"
+  : > "$outf"
+  trap 'info "Saved to $outf"; exit 0' INT TERM
+  while true; do
+    cat "$FB" | tr '\n' ' ' >> "$outf"
+    echo "" >> "$outf"
+    _sleep_ms "$interval"
+  done
+}
+
+# Play back recorded frames
+cmd_play() {
+  [ -z "$1" ] && die "Usage: glyph play <file> [speed_ms] [loop]"
+  local inf="$1" spd=${2:-100} loop=${3:-0}
+  [ -f "$inf" ] || die "File not found: $inf"
+  info "Playing $inf — Ctrl+C to stop"; hw_on
+  trap 'cmd_off; exit 0' INT TERM
+  while true; do
+    while IFS= read -r line; do
+      [ -n "$line" ] && echo "$line" > "$FRAME_BRIGHTNESS"
+      _sleep_ms "$spd"
+    done < "$inf"
+    [ "$loop" != "1" ] && break
+  done
+  info "Playback done"
+}
+
+# Pipe mode: read 137 values per line from stdin
+cmd_pipe() {
+  info "Pipe mode — reading frames from stdin"; hw_on
+  trap 'cmd_off; exit 0' INT TERM
+  while IFS= read -r line; do
+    [ -n "$line" ] && echo "$line" > "$FRAME_BRIGHTNESS"
+  done
+}
+
+###############################################################################
+# STATUS & INFO
+###############################################################################
+cmd_status() {
+  echo -e "${W}GlyphCLI v${VERSION}${N} — Nothing Phone (4a) Pro"
+  echo -e "${D}─────────────────────────────────────${N}"
+  echo -e "  ${C}Device${N}       $(getprop ro.product.model) ($(getprop ro.product.device))"
+  echo -e "  ${C}Android${N}      $(getprop ro.build.version.release)"
+  echo -e "  ${C}LED Driver${N}   AW20144 (LITEON)"
+  echo -e "  ${C}Chip ID${N}      $(cat $SYSFS/chipid 2>/dev/null || echo N/A)"
+  echo -e "  ${C}HW ID${N}        $(cat $SYSFS/hwid 2>/dev/null || echo N/A)"
+  echo -e "  ${C}Matrix${N}       ${GRID}x${GRID} circular (${NUM_LEDS} physical LEDs)"
+  local m; m=$(cat "$OPERATING_MODE" 2>/dev/null)
+  [ "$m" = "1" ] && echo -e "  ${C}Power${N}        ${G}ON${N}" || echo -e "  ${C}Power${N}        ${R}OFF${N}"
+  echo -e "  ${C}Brightness${N}   $(cat $BRIGHTNESS 2>/dev/null)/255"
+  echo -e "  ${C}Max Current${N}  $(cat $IMAX 2>/dev/null)"
+  echo -e "  ${C}Always On${N}    $(cat $ALWAYS_ON 2>/dev/null)"
+  echo -e "  ${C}sysfs${N}        $SYSFS"
+}
+cmd_reg() { cat "$SYSFS/reg" 2>/dev/null || die "Cannot read registers"; }
+
+###############################################################################
+# HELP
+###############################################################################
+usage() {
+  cat <<EOF
+${W}GlyphCLI v${VERSION}${N} — Nothing Phone (4a) Pro LED Controller
+${D}━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━${N}
+
+${Y}BASIC${N}
+  glyph on [brightness]            Turn on (0-255, default 255)
+  glyph off                        Turn off
+  glyph brightness [0-255]         Get/set brightness
+
+${Y}LED CONTROL${N}
+  glyph set <idx> <0-4095>         Set single LED (0-136)
+  glyph fill [brightness]          Fill all LEDs
+  glyph level <n> [bright]         Light first N LEDs
+  glyph range <s> <e> [bright]     Light range
+  glyph frame <values|@file>       Raw 137-value frame
+
+${Y}RED INDICATOR LED${N}
+  glyph red on [0-255]             Red LED on (solid)
+  glyph red blink [0-255] [on off] Red LED blink (hw timer)
+  glyph red off                    Red LED off
+
+${Y}TEXT & DISPLAY${N}
+  glyph print <text> [speed] [b]   Scrolling marquee
+  glyph number <num> [brightness]  Centered number
+  glyph clock [brightness]         Digital clock HH:MM
+  glyph clock --analog             Analog clock with hands
+  glyph countdown <secs> [bright]  Countdown timer
+
+${Y}REACTIVE${N}
+  glyph battery                    Show battery level
+  glyph cpu [interval_ms]          Live CPU meter
+  glyph notify                     Flash on notifications
+  glyph visualizer [speed]         Audio-reactive EQ visualizer
+  glyph dashboard [interval_ms]   Battery/CPU/network rings
+
+${Y}PATTERNS${N}
+  glyph alternate [step] [bright]  Every Nth LED
+  glyph gradient [max]             Brightness ramp
+  glyph progress <0-100> [bright]  Progress bar
+
+${Y}ANIMATIONS${N} ${D}(Ctrl+C to stop)${N}
+  glyph breathe [speed] [max] [min]
+  glyph wave [speed] [wavelength]
+  glyph sweep [speed] [brightness]
+  glyph snake [speed] [length]
+  glyph sparkle [speed] [density%]
+  glyph strobe [speed] [brightness]
+  glyph rain [speed] [density]      Matrix digital rain
+  glyph fireworks [speed]           Burst explosions
+  glyph heartbeat [speed]           Pulsing heart
+  glyph pulse [speed]               Expanding rings
+
+${Y}GAMES${N}
+  glyph gameoflife [speed]          Conway's Game of Life
+  glyph pong [speed]                Auto-playing Pong
+  glyph dice [brightness]           Roll a die (1-6)
+
+${Y}MORSE & SIGNALS${N}
+  glyph morse <text> [bright] [unit_ms]
+
+${Y}DAEMON${N}
+  glyph daemon start [--viz|--monitor|--rain|--snake|...]
+  glyph daemon stop
+  glyph daemon status
+
+${Y}WEB PANEL${N}
+  glyph server start               HTTP server on :8080
+  glyph server stop
+  glyph server status
+
+${Y}UTILITY${N}
+  glyph map                         Interactive LED mapper
+  glyph record <file> [interval]    Record frames
+  glyph play <file> [speed] [loop]  Playback frames
+  glyph pipe                        Read frames from stdin
+  glyph status                      Device info
+  glyph reg                         AW20144 registers
+
+${D}Hardware: AW20144 | 137 LEDs (13x13 circular) | I2C 0x0020${N}
+EOF
+}
+
+###############################################################################
+# DAEMON (background process management)
+###############################################################################
+PIDF="$TMPDIR/glyph_daemon.pid"
+
+cmd_daemon() {
+  local action="${1:-status}"
+  case "$action" in
+    start)
+      shift
+      [ -f "$PIDF" ] && kill -0 "$(cat "$PIDF")" 2>/dev/null && \
+        die "Daemon already running (PID $(cat "$PIDF")). Stop it first."
+      local mode="${1:---viz}"
+      case "$mode" in
+        --viz|--visualizer) cmd_visualizer 40 & ;;
+        --monitor|--dash)   cmd_dashboard 2000 & ;;
+        --rain)             cmd_rain 70 3 & ;;
+        --breathe)          cmd_breathe 50 & ;;
+        --snake)            cmd_snake 40 12 & ;;
+        --gameoflife|--gol) cmd_gameoflife 200 & ;;
+        --pong)             cmd_pong 100 & ;;
+        --fireworks)        cmd_fireworks 80 & ;;
+        --sparkle)          cmd_sparkle 50 20 & ;;
+        *) die "Unknown daemon mode: $mode" ;;
+      esac
+      echo $! > "$PIDF"
+      info "Daemon started (PID $!) mode=$mode"
+      ;;
+    stop)
+      if [ -f "$PIDF" ]; then
+        local pid; pid=$(cat "$PIDF")
+        kill "$pid" 2>/dev/null && info "Daemon stopped (PID $pid)" || warn "Process $pid not found"
+        rm -f "$PIDF"
+        cmd_off 2>/dev/null
+      else
+        warn "No daemon running"
+      fi
+      ;;
+    status)
+      if [ -f "$PIDF" ] && kill -0 "$(cat "$PIDF")" 2>/dev/null; then
+        info "Daemon running (PID $(cat "$PIDF"))"
+      else
+        rm -f "$PIDF" 2>/dev/null
+        info "No daemon running"
+      fi
+      ;;
+    *) die "Usage: glyph daemon start [--viz|--monitor|--rain|...] | stop | status" ;;
+  esac
+}
+
+###############################################################################
+# HTTP SERVER — web control panel
+# Uses toybox nc -L to accept connections, routes requests to handlers
+###############################################################################
+# Web panel: check Magisk overlay first, then fallback paths
+if [ -d "/system/etc/glyph-web" ]; then
+  WEBROOT="/system/etc/glyph-web"
+elif [ -d "/data/local/tmp/glyph-web" ]; then
+  WEBROOT="/data/local/tmp/glyph-web"
+else
+  WEBROOT="/system/etc/glyph-web"
+fi
+SERVER_PORT=8080
+SERVER_PIDF="$TMPDIR/glyph_server.pid"
+GLYPH_BIN="$(readlink -f "$0" 2>/dev/null || echo /system/bin/glyph)"
+
+_http_response() {
+  local code="$1" ctype="$2" body="$3"
+  local clen=${#body}
+  printf "HTTP/1.1 %s\r\nContent-Type: %s\r\nContent-Length: %d\r\nAccess-Control-Allow-Origin: *\r\nAccess-Control-Allow-Methods: GET, POST, OPTIONS\r\nAccess-Control-Allow-Headers: Content-Type\r\nConnection: close\r\n\r\n%s" \
+    "$code" "$ctype" "$clen" "$body"
+}
+
+_http_handler() {
+  # Read the HTTP request
+  local method="" path="" clen=0 body=""
+  while IFS= read -r line; do
+    line=$(echo "$line" | tr -d '\r')
+    [ -z "$line" ] && break
+    case "$line" in
+      GET\ *|POST\ *|OPTIONS\ *)
+        method=$(echo "$line" | cut -d' ' -f1)
+        path=$(echo "$line" | cut -d' ' -f2)
+        ;;
+      Content-Length:*)
+        clen=$(echo "$line" | cut -d' ' -f2)
+        ;;
+    esac
+  done
+
+  # Read POST body
+  if [ "$clen" -gt 0 ] 2>/dev/null; then
+    body=$(dd bs=1 count="$clen" 2>/dev/null)
+  fi
+
+  # CORS preflight
+  if [ "$method" = "OPTIONS" ]; then
+    _http_response "200 OK" "text/plain" ""
+    return
+  fi
+
+  # Route
+  case "$path" in
+    /|/index.html|/panel.html)
+      local html
+      html=$(cat "$WEBROOT/panel.html" 2>/dev/null)
+      if [ -n "$html" ]; then
+        _http_response "200 OK" "text/html; charset=utf-8" "$html"
+      else
+        _http_response "404 Not Found" "text/plain" "panel.html not found"
+      fi
+      ;;
+    /api/status)
+      local mode bright frame bat cpu_pct mem_pct temp
+      mode=$(cat "$OPERATING_MODE" 2>/dev/null || echo 0)
+      bright=$(cat "$BRIGHTNESS" 2>/dev/null || echo 0)
+      frame=$(cat "$FB" 2>/dev/null | tr '\n' ',' | sed 's/,$//')
+      bat=$(cat /sys/class/power_supply/battery/capacity 2>/dev/null || echo 0)
+      temp=$(cat /sys/class/thermal/thermal_zone0/temp 2>/dev/null || echo 0)
+      temp=$((temp / 1000))
+      # Quick CPU sample
+      local s1; s1=$(head -1 /proc/stat); set -- $s1; shift
+      local t1=$(($1+$2+$3+$4+$5+$6+$7)) i1=$4
+      sleep 0.2
+      local s2; s2=$(head -1 /proc/stat); set -- $s2; shift
+      local t2=$(($1+$2+$3+$4+$5+$6+$7)) i2=$4
+      local dt=$((t2-t1)) di=$((i2-i1))
+      cpu_pct=0; [ $dt -gt 0 ] && cpu_pct=$(( 100 * (dt - di) / dt ))
+      # RAM
+      local mt ma
+      mt=$(grep MemTotal /proc/meminfo | awk '{print $2}')
+      ma=$(grep MemAvailable /proc/meminfo | awk '{print $2}')
+      mem_pct=0; [ "$mt" -gt 0 ] 2>/dev/null && mem_pct=$(( 100 * (mt - ma) / mt ))
+      # Daemon
+      local daemon_status="stopped"
+      [ -f "$PIDF" ] && kill -0 "$(cat "$PIDF")" 2>/dev/null && daemon_status="running"
+      local json="{\"mode\":$mode,\"brightness\":$bright,\"frame\":[$frame],\"battery\":$bat,\"cpu\":$cpu_pct,\"ram\":$mem_pct,\"temp\":$temp,\"daemon\":\"$daemon_status\"}"
+      _http_response "200 OK" "application/json" "$json"
+      ;;
+    /api/cmd)
+      local cmd args
+      cmd=$(echo "$body" | grep -o '"cmd":"[^"]*"' | cut -d'"' -f4)
+      args=$(echo "$body" | grep -o '"args":"[^"]*"' | cut -d'"' -f4)
+      if [ -n "$cmd" ]; then
+        # Kill any running daemon first for direct commands
+        case "$cmd" in
+          on|off|fill|breathe|rain|snake|sparkle|fireworks|gameoflife|pong|wave|sweep|strobe|heartbeat)
+            [ -f "$PIDF" ] && { kill "$(cat "$PIDF")" 2>/dev/null; rm -f "$PIDF"; sleep 0.3; }
+            ;;
+        esac
+        # Run command
+        case "$cmd" in
+          on|off|fill|number|print|morse|clock|red)
+            $GLYPH_BIN $cmd $args >/dev/null 2>&1 &
+            ;;
+          breathe|rain|snake|sparkle|fireworks|gameoflife|pong|wave|sweep|strobe|heartbeat|visualizer|dashboard)
+            $GLYPH_BIN $cmd $args >/dev/null 2>&1 &
+            echo $! > "$PIDF"
+            ;;
+          *)
+            $GLYPH_BIN $cmd $args >/dev/null 2>&1 &
+            ;;
+        esac
+        _http_response "200 OK" "application/json" "{\"ok\":true,\"cmd\":\"$cmd\"}"
+      else
+        _http_response "400 Bad Request" "application/json" "{\"error\":\"missing cmd\"}"
+      fi
+      ;;
+    /api/pixel)
+      local led bval
+      led=$(echo "$body" | grep -o '"led":[0-9]*' | cut -d: -f2)
+      bval=$(echo "$body" | grep -o '"brightness":[0-9]*' | cut -d: -f2)
+      if [ -n "$led" ] && [ -n "$bval" ]; then
+        hw_on
+        fb_set_led "$led" "$bval"
+        fb_flush
+        _http_response "200 OK" "application/json" "{\"ok\":true}"
+      else
+        _http_response "400 Bad Request" "application/json" "{\"error\":\"missing led/brightness\"}"
+      fi
+      ;;
+    /api/frame)
+      local fdata
+      fdata=$(echo "$body" | grep -o '"frame":\[[^]]*\]' | sed 's/"frame":\[//;s/\]//' | tr ',' '\n')
+      if [ -n "$fdata" ]; then
+        hw_on
+        echo "$fdata" > "$FB"
+        fb_flush
+        _http_response "200 OK" "application/json" "{\"ok\":true}"
+      else
+        _http_response "400 Bad Request" "application/json" "{\"error\":\"missing frame\"}"
+      fi
+      ;;
+    *)
+      _http_response "404 Not Found" "text/plain" "not found"
+      ;;
+  esac
+}
+
+cmd_server() {
+  local action="${1:-start}"
+  case "$action" in
+    start)
+      if [ -f "$SERVER_PIDF" ] && kill -0 "$(cat "$SERVER_PIDF")" 2>/dev/null; then
+        die "Server already running (PID $(cat "$SERVER_PIDF"))"
+      fi
+      [ ! -f "$WEBROOT/panel.html" ] && die "Web panel not found at $WEBROOT/panel.html"
+      local ip
+      ip=$(ip addr show wlan0 2>/dev/null | grep 'inet ' | awk '{print $2}' | cut -d/ -f1)
+      [ -z "$ip" ] && ip="localhost"
+      # Export handler as a script for nc to exec
+      cat > "$TMPDIR/.glyph_httpd.sh" << HTTPEOF
+#!/system/bin/sh
+export PATH="/system/bin:/system/xbin:\$PATH"
+exec $GLYPH_BIN _http
+HTTPEOF
+      chmod 755 "$TMPDIR/.glyph_httpd.sh"
+      nc -s 0.0.0.0 -p $SERVER_PORT -L "$TMPDIR/.glyph_httpd.sh" &
+      echo $! > "$SERVER_PIDF"
+      info "Server started on http://${ip}:${SERVER_PORT}"
+      info "PID: $(cat "$SERVER_PIDF")"
+      ;;
+    stop)
+      if [ -f "$SERVER_PIDF" ]; then
+        kill "$(cat "$SERVER_PIDF")" 2>/dev/null
+        rm -f "$SERVER_PIDF"
+        info "Server stopped"
+      else
+        warn "No server running"
+      fi
+      ;;
+    status)
+      if [ -f "$SERVER_PIDF" ] && kill -0 "$(cat "$SERVER_PIDF")" 2>/dev/null; then
+        local ip; ip=$(ip addr show wlan0 2>/dev/null | grep 'inet ' | awk '{print $2}' | cut -d/ -f1)
+        info "Server running (PID $(cat "$SERVER_PIDF")) at http://${ip}:${SERVER_PORT}"
+      else
+        rm -f "$SERVER_PIDF" 2>/dev/null
+        info "No server running"
+      fi
+      ;;
+    *) die "Usage: glyph server start|stop|status" ;;
+  esac
+}
+
+###############################################################################
+# DISPATCH
+###############################################################################
+check_root
+check_device
+# Init framebuffer
+[ ! -f "$FB" ] && fb_clear
+
+case "${1:-help}" in
+  on)          shift; cmd_on "$@" ;;
+  off)         cmd_off ;;
+  brightness|bright|b) shift; cmd_brightness "$@" ;;
+  set|s)       shift; cmd_set "$@" ;;
+  frame|f)     shift; cmd_frame "$@" ;;
+  fill)        shift; cmd_fill "$@" ;;
+  red)         shift; cmd_led "$@" ;;
+  level)       shift; cmd_level "$@" ;;
+  range)       shift; cmd_range "$@" ;;
+  alternate|alt) shift; cmd_alternate "$@" ;;
+  gradient|grad) shift; cmd_gradient "$@" ;;
+  progress)    shift; cmd_progress "$@" ;;
+  breathe)     shift; cmd_breathe "$@" ;;
+  wave)        shift; cmd_wave "$@" ;;
+  sweep)       shift; cmd_sweep "$@" ;;
+  snake)       shift; cmd_snake "$@" ;;
+  sparkle)     shift; cmd_sparkle "$@" ;;
+  strobe)      shift; cmd_strobe "$@" ;;
+  print)       shift; cmd_print "$@" ;;
+  number|num)  shift; cmd_number "$@" ;;
+  clock)       shift; cmd_clock "$@" ;;
+  countdown)   shift; cmd_countdown "$@" ;;
+  battery|bat) cmd_battery ;;
+  cpu)         shift; cmd_cpu "$@" ;;
+  notify)      cmd_notify ;;
+  visualizer|viz|music) shift; cmd_visualizer "$@" ;;
+  dashboard|dash) shift; cmd_dashboard "$@" ;;
+  rain)        shift; cmd_rain "$@" ;;
+  fireworks)   shift; cmd_fireworks "$@" ;;
+  dice)        shift; cmd_dice "$@" ;;
+  morse)       shift; cmd_morse "$@" ;;
+  heartbeat)   shift; cmd_heartbeat "$@" ;;
+  gameoflife|gol|life) shift; cmd_gameoflife "$@" ;;
+  pong)        shift; cmd_pong "$@" ;;
+  map)         cmd_map ;;
+  record|rec)  shift; cmd_record "$@" ;;
+  play)        shift; cmd_play "$@" ;;
+  pipe)        cmd_pipe ;;
+  daemon|d)    shift; cmd_daemon "$@" ;;
+  server|srv)  shift; cmd_server "$@" ;;
+  _http)       _http_handler ;;
+  status|info) cmd_status ;;
+  reg)         cmd_reg ;;
+  version|v|-v|--version) echo "GlyphCLI v${VERSION}" ;;
+  help|h|-h|--help) usage ;;
+  *)           die "Unknown: $1 — run 'glyph help'" ;;
+esac

@@ -1,0 +1,7 @@
+id=glyphcli
+name=GlyphCLI
+version=v1.0.0
+versionCode=100
+author=IntZero
+description=Full CLI + Web control over Nothing Phone (4a) Pro Glyph LEDs. Web panel, daemon mode, visualizer, text marquee, Game of Life, Pong, morse code, and 30+ commands.
+updateJson=

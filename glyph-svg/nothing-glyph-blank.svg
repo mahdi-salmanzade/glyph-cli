@@ -1,0 +1,182 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1028 1028" width="1028" height="1028" role="img" aria-labelledby="title desc">
+  <title id="title">Nothing Glyph 13x13 LED Matrix</title>
+  <desc id="desc">137 addressable square LEDs inside a circular mask. Each LED has an id of the form led-000 through led-136 and data-index, data-row, and data-col attributes for code driven control.</desc>
+  <style>
+    .bg { fill: #000000; }
+    .led { fill: #1a1d25; opacity: 1; transition: fill 120ms ease, opacity 120ms ease; shape-rendering: geometricPrecision; }
+    .led.on { fill: #f4f4f4; opacity: 1; }
+    .led.off { fill: #1a1d25; opacity: 1; }
+  </style>
+  <defs>
+    <clipPath id="glyphCircle">
+      <circle cx="514" cy="514" r="514"/>
+    </clipPath>
+  </defs>
+  <circle class="bg" cx="514" cy="514" r="514"/>
+  <g id="leds" clip-path="url(#glyphCircle)">
+    <g id="row-0" data-row="0">
+      <rect id="led-000" class="led off" data-index="0" data-row="0" data-col="4" data-on="0" x="357.91" y="97.195" width="55.861" height="55.861" rx="2.5" ry="2.5"/>
+      <rect id="led-001" class="led off" data-index="1" data-row="0" data-col="5" data-on="0" x="422.865" y="97.195" width="55.861" height="55.861" rx="2.5" ry="2.5"/>
+      <rect id="led-002" class="led off" data-index="2" data-row="0" data-col="6" data-on="0" x="487.819" y="97.195" width="55.861" height="55.861" rx="2.5" ry="2.5"/>
+      <rect id="led-003" class="led off" data-index="3" data-row="0" data-col="7" data-on="0" x="552.774" y="97.195" width="55.861" height="55.861" rx="2.5" ry="2.5"/>
+      <rect id="led-004" class="led off" data-index="4" data-row="0" data-col="8" data-on="0" x="617.729" y="97.195" width="55.861" height="55.861" rx="2.5" ry="2.5"/>
+    </g>
+    <g id="row-1" data-row="1">
+      <rect id="led-005" class="led off" data-index="5" data-row="1" data-col="2" data-on="0" x="228.001" y="162.174" width="55.861" height="55.861" rx="2.5" ry="2.5"/>
+      <rect id="led-006" class="led off" data-index="6" data-row="1" data-col="3" data-on="0" x="292.956" y="162.174" width="55.861" height="55.861" rx="2.5" ry="2.5"/>
+      <rect id="led-007" class="led off" data-index="7" data-row="1" data-col="4" data-on="0" x="357.91" y="162.174" width="55.861" height="55.861" rx="2.5" ry="2.5"/>
+      <rect id="led-008" class="led off" data-index="8" data-row="1" data-col="5" data-on="0" x="422.865" y="162.174" width="55.861" height="55.861" rx="2.5" ry="2.5"/>
+      <rect id="led-009" class="led off" data-index="9" data-row="1" data-col="6" data-on="0" x="487.819" y="162.174" width="55.861" height="55.861" rx="2.5" ry="2.5"/>
+      <rect id="led-010" class="led off" data-index="10" data-row="1" data-col="7" data-on="0" x="552.774" y="162.174" width="55.861" height="55.861" rx="2.5" ry="2.5"/>
+      <rect id="led-011" class="led off" data-index="11" data-row="1" data-col="8" data-on="0" x="617.729" y="162.174" width="55.861" height="55.861" rx="2.5" ry="2.5"/>
+      <rect id="led-012" class="led off" data-index="12" data-row="1" data-col="9" data-on="0" x="682.683" y="162.174" width="55.861" height="55.861" rx="2.5" ry="2.5"/>
+      <rect id="led-013" class="led off" data-index="13" data-row="1" data-col="10" data-on="0" x="747.638" y="162.174" width="55.861" height="55.861" rx="2.5" ry="2.5"/>
+    </g>
+    <g id="row-2" data-row="2">
+      <rect id="led-014" class="led off" data-index="14" data-row="2" data-col="1" data-on="0" x="163.047" y="227.153" width="55.861" height="55.861" rx="2.5" ry="2.5"/>
+      <rect id="led-015" class="led off" data-index="15" data-row="2" data-col="2" data-on="0" x="228.001" y="227.153" width="55.861" height="55.861" rx="2.5" ry="2.5"/>
+      <rect id="led-016" class="led off" data-index="16" data-row="2" data-col="3" data-on="0" x="292.956" y="227.153" width="55.861" height="55.861" rx="2.5" ry="2.5"/>
+      <rect id="led-017" class="led off" data-index="17" data-row="2" data-col="4" data-on="0" x="357.91" y="227.153" width="55.861" height="55.861" rx="2.5" ry="2.5"/>
+      <rect id="led-018" class="led off" data-index="18" data-row="2" data-col="5" data-on="0" x="422.865" y="227.153" width="55.861" height="55.861" rx="2.5" ry="2.5"/>
+      <rect id="led-019" class="led off" data-index="19" data-row="2" data-col="6" data-on="0" x="487.819" y="227.153" width="55.861" height="55.861" rx="2.5" ry="2.5"/>
+      <rect id="led-020" class="led off" data-index="20" data-row="2" data-col="7" data-on="0" x="552.774" y="227.153" width="55.861" height="55.861" rx="2.5" ry="2.5"/>
+      <rect id="led-021" class="led off" data-index="21" data-row="2" data-col="8" data-on="0" x="617.729" y="227.153" width="55.861" height="55.861" rx="2.5" ry="2.5"/>
+      <rect id="led-022" class="led off" data-index="22" data-row="2" data-col="9" data-on="0" x="682.683" y="227.153" width="55.861" height="55.861" rx="2.5" ry="2.5"/>
+      <rect id="led-023" class="led off" data-index="23" data-row="2" data-col="10" data-on="0" x="747.638" y="227.153" width="55.861" height="55.861" rx="2.5" ry="2.5"/>
+      <rect id="led-024" class="led off" data-index="24" data-row="2" data-col="11" data-on="0" x="812.592" y="227.153" width="55.861" height="55.861" rx="2.5" ry="2.5"/>
+    </g>
+    <g id="row-3" data-row="3">
+      <rect id="led-025" class="led off" data-index="25" data-row="3" data-col="1" data-on="0" x="163.047" y="292.132" width="55.861" height="55.861" rx="2.5" ry="2.5"/>
+      <rect id="led-026" class="led off" data-index="26" data-row="3" data-col="2" data-on="0" x="228.001" y="292.132" width="55.861" height="55.861" rx="2.5" ry="2.5"/>
+      <rect id="led-027" class="led off" data-index="27" data-row="3" data-col="3" data-on="0" x="292.956" y="292.132" width="55.861" height="55.861" rx="2.5" ry="2.5"/>
+      <rect id="led-028" class="led off" data-index="28" data-row="3" data-col="4" data-on="0" x="357.91" y="292.132" width="55.861" height="55.861" rx="2.5" ry="2.5"/>
+      <rect id="led-029" class="led off" data-index="29" data-row="3" data-col="5" data-on="0" x="422.865" y="292.132" width="55.861" height="55.861" rx="2.5" ry="2.5"/>
+      <rect id="led-030" class="led off" data-index="30" data-row="3" data-col="6" data-on="0" x="487.819" y="292.132" width="55.861" height="55.861" rx="2.5" ry="2.5"/>
+      <rect id="led-031" class="led off" data-index="31" data-row="3" data-col="7" data-on="0" x="552.774" y="292.132" width="55.861" height="55.861" rx="2.5" ry="2.5"/>
+      <rect id="led-032" class="led off" data-index="32" data-row="3" data-col="8" data-on="0" x="617.729" y="292.132" width="55.861" height="55.861" rx="2.5" ry="2.5"/>
+      <rect id="led-033" class="led off" data-index="33" data-row="3" data-col="9" data-on="0" x="682.683" y="292.132" width="55.861" height="55.861" rx="2.5" ry="2.5"/>
+      <rect id="led-034" class="led off" data-index="34" data-row="3" data-col="10" data-on="0" x="747.638" y="292.132" width="55.861" height="55.861" rx="2.5" ry="2.5"/>
+      <rect id="led-035" class="led off" data-index="35" data-row="3" data-col="11" data-on="0" x="812.592" y="292.132" width="55.861" height="55.861" rx="2.5" ry="2.5"/>
+    </g>
+    <g id="row-4" data-row="4">
+      <rect id="led-036" class="led off" data-index="36" data-row="4" data-col="0" data-on="0" x="98.092" y="357.111" width="55.861" height="55.861" rx="2.5" ry="2.5"/>
+      <rect id="led-037" class="led off" data-index="37" data-row="4" data-col="1" data-on="0" x="163.047" y="357.111" width="55.861" height="55.861" rx="2.5" ry="2.5"/>
+      <rect id="led-038" class="led off" data-index="38" data-row="4" data-col="2" data-on="0" x="228.001" y="357.111" width="55.861" height="55.861" rx="2.5" ry="2.5"/>
+      <rect id="led-039" class="led off" data-index="39" data-row="4" data-col="3" data-on="0" x="292.956" y="357.111" width="55.861" height="55.861" rx="2.5" ry="2.5"/>
+      <rect id="led-040" class="led off" data-index="40" data-row="4" data-col="4" data-on="0" x="357.91" y="357.111" width="55.861" height="55.861" rx="2.5" ry="2.5"/>
+      <rect id="led-041" class="led off" data-index="41" data-row="4" data-col="5" data-on="0" x="422.865" y="357.111" width="55.861" height="55.861" rx="2.5" ry="2.5"/>
+      <rect id="led-042" class="led off" data-index="42" data-row="4" data-col="6" data-on="0" x="487.819" y="357.111" width="55.861" height="55.861" rx="2.5" ry="2.5"/>
+      <rect id="led-043" class="led off" data-index="43" data-row="4" data-col="7" data-on="0" x="552.774" y="357.111" width="55.861" height="55.861" rx="2.5" ry="2.5"/>
+      <rect id="led-044" class="led off" data-index="44" data-row="4" data-col="8" data-on="0" x="617.729" y="357.111" width="55.861" height="55.861" rx="2.5" ry="2.5"/>
+      <rect id="led-045" class="led off" data-index="45" data-row="4" data-col="9" data-on="0" x="682.683" y="357.111" width="55.861" height="55.861" rx="2.5" ry="2.5"/>
+      <rect id="led-046" class="led off" data-index="46" data-row="4" data-col="10" data-on="0" x="747.638" y="357.111" width="55.861" height="55.861" rx="2.5" ry="2.5"/>
+      <rect id="led-047" class="led off" data-index="47" data-row="4" data-col="11" data-on="0" x="812.592" y="357.111" width="55.861" height="55.861" rx="2.5" ry="2.5"/>
+      <rect id="led-048" class="led off" data-index="48" data-row="4" data-col="12" data-on="0" x="877.547" y="357.111" width="55.861" height="55.861" rx="2.5" ry="2.5"/>
+    </g>
+    <g id="row-5" data-row="5">
+      <rect id="led-049" class="led off" data-index="49" data-row="5" data-col="0" data-on="0" x="98.092" y="422.09" width="55.861" height="55.861" rx="2.5" ry="2.5"/>
+      <rect id="led-050" class="led off" data-index="50" data-row="5" data-col="1" data-on="0" x="163.047" y="422.09" width="55.861" height="55.861" rx="2.5" ry="2.5"/>
+      <rect id="led-051" class="led off" data-index="51" data-row="5" data-col="2" data-on="0" x="228.001" y="422.09" width="55.861" height="55.861" rx="2.5" ry="2.5"/>
+      <rect id="led-052" class="led off" data-index="52" data-row="5" data-col="3" data-on="0" x="292.956" y="422.09" width="55.861" height="55.861" rx="2.5" ry="2.5"/>
+      <rect id="led-053" class="led off" data-index="53" data-row="5" data-col="4" data-on="0" x="357.91" y="422.09" width="55.861" height="55.861" rx="2.5" ry="2.5"/>
+      <rect id="led-054" class="led off" data-index="54" data-row="5" data-col="5" data-on="0" x="422.865" y="422.09" width="55.861" height="55.861" rx="2.5" ry="2.5"/>
+      <rect id="led-055" class="led off" data-index="55" data-row="5" data-col="6" data-on="0" x="487.819" y="422.09" width="55.861" height="55.861" rx="2.5" ry="2.5"/>
+      <rect id="led-056" class="led off" data-index="56" data-row="5" data-col="7" data-on="0" x="552.774" y="422.09" width="55.861" height="55.861" rx="2.5" ry="2.5"/>
+      <rect id="led-057" class="led off" data-index="57" data-row="5" data-col="8" data-on="0" x="617.729" y="422.09" width="55.861" height="55.861" rx="2.5" ry="2.5"/>
+      <rect id="led-058" class="led off" data-index="58" data-row="5" data-col="9" data-on="0" x="682.683" y="422.09" width="55.861" height="55.861" rx="2.5" ry="2.5"/>
+      <rect id="led-059" class="led off" data-index="59" data-row="5" data-col="10" data-on="0" x="747.638" y="422.09" width="55.861" height="55.861" rx="2.5" ry="2.5"/>
+      <rect id="led-060" class="led off" data-index="60" data-row="5" data-col="11" data-on="0" x="812.592" y="422.09" width="55.861" height="55.861" rx="2.5" ry="2.5"/>
+      <rect id="led-061" class="led off" data-index="61" data-row="5" data-col="12" data-on="0" x="877.547" y="422.09" width="55.861" height="55.861" rx="2.5" ry="2.5"/>
+    </g>
+    <g id="row-6" data-row="6">
+      <rect id="led-062" class="led off" data-index="62" data-row="6" data-col="0" data-on="0" x="98.092" y="487.069" width="55.861" height="55.861" rx="2.5" ry="2.5"/>
+      <rect id="led-063" class="led off" data-index="63" data-row="6" data-col="1" data-on="0" x="163.047" y="487.069" width="55.861" height="55.861" rx="2.5" ry="2.5"/>
+      <rect id="led-064" class="led off" data-index="64" data-row="6" data-col="2" data-on="0" x="228.001" y="487.069" width="55.861" height="55.861" rx="2.5" ry="2.5"/>
+      <rect id="led-065" class="led off" data-index="65" data-row="6" data-col="3" data-on="0" x="292.956" y="487.069" width="55.861" height="55.861" rx="2.5" ry="2.5"/>
+      <rect id="led-066" class="led off" data-index="66" data-row="6" data-col="4" data-on="0" x="357.91" y="487.069" width="55.861" height="55.861" rx="2.5" ry="2.5"/>
+      <rect id="led-067" class="led off" data-index="67" data-row="6" data-col="5" data-on="0" x="422.865" y="487.069" width="55.861" height="55.861" rx="2.5" ry="2.5"/>
+      <rect id="led-068" class="led off" data-index="68" data-row="6" data-col="6" data-on="0" x="487.819" y="487.069" width="55.861" height="55.861" rx="2.5" ry="2.5"/>
+      <rect id="led-069" class="led off" data-index="69" data-row="6" data-col="7" data-on="0" x="552.774" y="487.069" width="55.861" height="55.861" rx="2.5" ry="2.5"/>
+      <rect id="led-070" class="led off" data-index="70" data-row="6" data-col="8" data-on="0" x="617.729" y="487.069" width="55.861" height="55.861" rx="2.5" ry="2.5"/>
+      <rect id="led-071" class="led off" data-index="71" data-row="6" data-col="9" data-on="0" x="682.683" y="487.069" width="55.861" height="55.861" rx="2.5" ry="2.5"/>
+      <rect id="led-072" class="led off" data-index="72" data-row="6" data-col="10" data-on="0" x="747.638" y="487.069" width="55.861" height="55.861" rx="2.5" ry="2.5"/>
+      <rect id="led-073" class="led off" data-index="73" data-row="6" data-col="11" data-on="0" x="812.592" y="487.069" width="55.861" height="55.861" rx="2.5" ry="2.5"/>
+      <rect id="led-074" class="led off" data-index="74" data-row="6" data-col="12" data-on="0" x="877.547" y="487.069" width="55.861" height="55.861" rx="2.5" ry="2.5"/>
+    </g>
+    <g id="row-7" data-row="7">
+      <rect id="led-075" class="led off" data-index="75" data-row="7" data-col="0" data-on="0" x="98.092" y="552.049" width="55.861" height="55.861" rx="2.5" ry="2.5"/>
+      <rect id="led-076" class="led off" data-index="76" data-row="7" data-col="1" data-on="0" x="163.047" y="552.049" width="55.861" height="55.861" rx="2.5" ry="2.5"/>
+      <rect id="led-077" class="led off" data-index="77" data-row="7" data-col="2" data-on="0" x="228.001" y="552.049" width="55.861" height="55.861" rx="2.5" ry="2.5"/>
+      <rect id="led-078" class="led off" data-index="78" data-row="7" data-col="3" data-on="0" x="292.956" y="552.049" width="55.861" height="55.861" rx="2.5" ry="2.5"/>
+      <rect id="led-079" class="led off" data-index="79" data-row="7" data-col="4" data-on="0" x="357.91" y="552.049" width="55.861" height="55.861" rx="2.5" ry="2.5"/>
+      <rect id="led-080" class="led off" data-index="80" data-row="7" data-col="5" data-on="0" x="422.865" y="552.049" width="55.861" height="55.861" rx="2.5" ry="2.5"/>
+      <rect id="led-081" class="led off" data-index="81" data-row="7" data-col="6" data-on="0" x="487.819" y="552.049" width="55.861" height="55.861" rx="2.5" ry="2.5"/>
+      <rect id="led-082" class="led off" data-index="82" data-row="7" data-col="7" data-on="0" x="552.774" y="552.049" width="55.861" height="55.861" rx="2.5" ry="2.5"/>
+      <rect id="led-083" class="led off" data-index="83" data-row="7" data-col="8" data-on="0" x="617.729" y="552.049" width="55.861" height="55.861" rx="2.5" ry="2.5"/>
+      <rect id="led-084" class="led off" data-index="84" data-row="7" data-col="9" data-on="0" x="682.683" y="552.049" width="55.861" height="55.861" rx="2.5" ry="2.5"/>
+      <rect id="led-085" class="led off" data-index="85" data-row="7" data-col="10" data-on="0" x="747.638" y="552.049" width="55.861" height="55.861" rx="2.5" ry="2.5"/>
+      <rect id="led-086" class="led off" data-index="86" data-row="7" data-col="11" data-on="0" x="812.592" y="552.049" width="55.861" height="55.861" rx="2.5" ry="2.5"/>
+      <rect id="led-087" class="led off" data-index="87" data-row="7" data-col="12" data-on="0" x="877.547" y="552.049" width="55.861" height="55.861" rx="2.5" ry="2.5"/>
+    </g>
+    <g id="row-8" data-row="8">
+      <rect id="led-088" class="led off" data-index="88" data-row="8" data-col="0" data-on="0" x="98.092" y="617.028" width="55.861" height="55.861" rx="2.5" ry="2.5"/>
+      <rect id="led-089" class="led off" data-index="89" data-row="8" data-col="1" data-on="0" x="163.047" y="617.028" width="55.861" height="55.861" rx="2.5" ry="2.5"/>
+      <rect id="led-090" class="led off" data-index="90" data-row="8" data-col="2" data-on="0" x="228.001" y="617.028" width="55.861" height="55.861" rx="2.5" ry="2.5"/>
+      <rect id="led-091" class="led off" data-index="91" data-row="8" data-col="3" data-on="0" x="292.956" y="617.028" width="55.861" height="55.861" rx="2.5" ry="2.5"/>
+      <rect id="led-092" class="led off" data-index="92" data-row="8" data-col="4" data-on="0" x="357.91" y="617.028" width="55.861" height="55.861" rx="2.5" ry="2.5"/>
+      <rect id="led-093" class="led off" data-index="93" data-row="8" data-col="5" data-on="0" x="422.865" y="617.028" width="55.861" height="55.861" rx="2.5" ry="2.5"/>
+      <rect id="led-094" class="led off" data-index="94" data-row="8" data-col="6" data-on="0" x="487.819" y="617.028" width="55.861" height="55.861" rx="2.5" ry="2.5"/>
+      <rect id="led-095" class="led off" data-index="95" data-row="8" data-col="7" data-on="0" x="552.774" y="617.028" width="55.861" height="55.861" rx="2.5" ry="2.5"/>
+      <rect id="led-096" class="led off" data-index="96" data-row="8" data-col="8" data-on="0" x="617.729" y="617.028" width="55.861" height="55.861" rx="2.5" ry="2.5"/>
+      <rect id="led-097" class="led off" data-index="97" data-row="8" data-col="9" data-on="0" x="682.683" y="617.028" width="55.861" height="55.861" rx="2.5" ry="2.5"/>
+      <rect id="led-098" class="led off" data-index="98" data-row="8" data-col="10" data-on="0" x="747.638" y="617.028" width="55.861" height="55.861" rx="2.5" ry="2.5"/>
+      <rect id="led-099" class="led off" data-index="99" data-row="8" data-col="11" data-on="0" x="812.592" y="617.028" width="55.861" height="55.861" rx="2.5" ry="2.5"/>
+      <rect id="led-100" class="led off" data-index="100" data-row="8" data-col="12" data-on="0" x="877.547" y="617.028" width="55.861" height="55.861" rx="2.5" ry="2.5"/>
+    </g>
+    <g id="row-9" data-row="9">
+      <rect id="led-101" class="led off" data-index="101" data-row="9" data-col="1" data-on="0" x="163.047" y="682.007" width="55.861" height="55.861" rx="2.5" ry="2.5"/>
+      <rect id="led-102" class="led off" data-index="102" data-row="9" data-col="2" data-on="0" x="228.001" y="682.007" width="55.861" height="55.861" rx="2.5" ry="2.5"/>
+      <rect id="led-103" class="led off" data-index="103" data-row="9" data-col="3" data-on="0" x="292.956" y="682.007" width="55.861" height="55.861" rx="2.5" ry="2.5"/>
+      <rect id="led-104" class="led off" data-index="104" data-row="9" data-col="4" data-on="0" x="357.91" y="682.007" width="55.861" height="55.861" rx="2.5" ry="2.5"/>
+      <rect id="led-105" class="led off" data-index="105" data-row="9" data-col="5" data-on="0" x="422.865" y="682.007" width="55.861" height="55.861" rx="2.5" ry="2.5"/>
+      <rect id="led-106" class="led off" data-index="106" data-row="9" data-col="6" data-on="0" x="487.819" y="682.007" width="55.861" height="55.861" rx="2.5" ry="2.5"/>
+      <rect id="led-107" class="led off" data-index="107" data-row="9" data-col="7" data-on="0" x="552.774" y="682.007" width="55.861" height="55.861" rx="2.5" ry="2.5"/>
+      <rect id="led-108" class="led off" data-index="108" data-row="9" data-col="8" data-on="0" x="617.729" y="682.007" width="55.861" height="55.861" rx="2.5" ry="2.5"/>
+      <rect id="led-109" class="led off" data-index="109" data-row="9" data-col="9" data-on="0" x="682.683" y="682.007" width="55.861" height="55.861" rx="2.5" ry="2.5"/>
+      <rect id="led-110" class="led off" data-index="110" data-row="9" data-col="10" data-on="0" x="747.638" y="682.007" width="55.861" height="55.861" rx="2.5" ry="2.5"/>
+      <rect id="led-111" class="led off" data-index="111" data-row="9" data-col="11" data-on="0" x="812.592" y="682.007" width="55.861" height="55.861" rx="2.5" ry="2.5"/>
+    </g>
+    <g id="row-10" data-row="10">
+      <rect id="led-112" class="led off" data-index="112" data-row="10" data-col="1" data-on="0" x="163.047" y="746.986" width="55.861" height="55.861" rx="2.5" ry="2.5"/>
+      <rect id="led-113" class="led off" data-index="113" data-row="10" data-col="2" data-on="0" x="228.001" y="746.986" width="55.861" height="55.861" rx="2.5" ry="2.5"/>
+      <rect id="led-114" class="led off" data-index="114" data-row="10" data-col="3" data-on="0" x="292.956" y="746.986" width="55.861" height="55.861" rx="2.5" ry="2.5"/>
+      <rect id="led-115" class="led off" data-index="115" data-row="10" data-col="4" data-on="0" x="357.91" y="746.986" width="55.861" height="55.861" rx="2.5" ry="2.5"/>
+      <rect id="led-116" class="led off" data-index="116" data-row="10" data-col="5" data-on="0" x="422.865" y="746.986" width="55.861" height="55.861" rx="2.5" ry="2.5"/>
+      <rect id="led-117" class="led off" data-index="117" data-row="10" data-col="6" data-on="0" x="487.819" y="746.986" width="55.861" height="55.861" rx="2.5" ry="2.5"/>
+      <rect id="led-118" class="led off" data-index="118" data-row="10" data-col="7" data-on="0" x="552.774" y="746.986" width="55.861" height="55.861" rx="2.5" ry="2.5"/>
+      <rect id="led-119" class="led off" data-index="119" data-row="10" data-col="8" data-on="0" x="617.729" y="746.986" width="55.861" height="55.861" rx="2.5" ry="2.5"/>
+      <rect id="led-120" class="led off" data-index="120" data-row="10" data-col="9" data-on="0" x="682.683" y="746.986" width="55.861" height="55.861" rx="2.5" ry="2.5"/>
+      <rect id="led-121" class="led off" data-index="121" data-row="10" data-col="10" data-on="0" x="747.638" y="746.986" width="55.861" height="55.861" rx="2.5" ry="2.5"/>
+      <rect id="led-122" class="led off" data-index="122" data-row="10" data-col="11" data-on="0" x="812.592" y="746.986" width="55.861" height="55.861" rx="2.5" ry="2.5"/>
+    </g>
+    <g id="row-11" data-row="11">
+      <rect id="led-123" class="led off" data-index="123" data-row="11" data-col="2" data-on="0" x="228.001" y="811.965" width="55.861" height="55.861" rx="2.5" ry="2.5"/>
+      <rect id="led-124" class="led off" data-index="124" data-row="11" data-col="3" data-on="0" x="292.956" y="811.965" width="55.861" height="55.861" rx="2.5" ry="2.5"/>
+      <rect id="led-125" class="led off" data-index="125" data-row="11" data-col="4" data-on="0" x="357.91" y="811.965" width="55.861" height="55.861" rx="2.5" ry="2.5"/>
+      <rect id="led-126" class="led off" data-index="126" data-row="11" data-col="5" data-on="0" x="422.865" y="811.965" width="55.861" height="55.861" rx="2.5" ry="2.5"/>
+      <rect id="led-127" class="led off" data-index="127" data-row="11" data-col="6" data-on="0" x="487.819" y="811.965" width="55.861" height="55.861" rx="2.5" ry="2.5"/>
+      <rect id="led-128" class="led off" data-index="128" data-row="11" data-col="7" data-on="0" x="552.774" y="811.965" width="55.861" height="55.861" rx="2.5" ry="2.5"/>
+      <rect id="led-129" class="led off" data-index="129" data-row="11" data-col="8" data-on="0" x="617.729" y="811.965" width="55.861" height="55.861" rx="2.5" ry="2.5"/>
+      <rect id="led-130" class="led off" data-index="130" data-row="11" data-col="9" data-on="0" x="682.683" y="811.965" width="55.861" height="55.861" rx="2.5" ry="2.5"/>
+      <rect id="led-131" class="led off" data-index="131" data-row="11" data-col="10" data-on="0" x="747.638" y="811.965" width="55.861" height="55.861" rx="2.5" ry="2.5"/>
+    </g>
+    <g id="row-12" data-row="12">
+      <rect id="led-132" class="led off" data-index="132" data-row="12" data-col="4" data-on="0" x="357.91" y="876.944" width="55.861" height="55.861" rx="2.5" ry="2.5"/>
+      <rect id="led-133" class="led off" data-index="133" data-row="12" data-col="5" data-on="0" x="422.865" y="876.944" width="55.861" height="55.861" rx="2.5" ry="2.5"/>
+      <rect id="led-134" class="led off" data-index="134" data-row="12" data-col="6" data-on="0" x="487.819" y="876.944" width="55.861" height="55.861" rx="2.5" ry="2.5"/>
+      <rect id="led-135" class="led off" data-index="135" data-row="12" data-col="7" data-on="0" x="552.774" y="876.944" width="55.861" height="55.861" rx="2.5" ry="2.5"/>
+      <rect id="led-136" class="led off" data-index="136" data-row="12" data-col="8" data-on="0" x="617.729" y="876.944" width="55.861" height="55.861" rx="2.5" ry="2.5"/>
+    </g>
+  </g>
+</svg>

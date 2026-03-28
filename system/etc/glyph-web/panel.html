@@ -1,0 +1,1320 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>glyph-cli // control panel</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&display=swap');
+
+  *, *::before, *::after {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+
+  :root {
+    --bg: #000000;
+    --fg: #ffffff;
+    --dim: #888888;
+    --accent: #D71921;
+    --border: #333333;
+    --cell: 20px;
+    --cell-gap: 2px;
+    --font: 'Space Mono', 'Courier New', monospace;
+  }
+
+  html {
+    scrollbar-color: #333 #000;
+  }
+
+  ::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+  ::-webkit-scrollbar-track {
+    background: #000;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: #333;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: #555;
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--fg);
+    font-family: var(--font);
+    font-size: 13px;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+    overflow-x: hidden;
+  }
+
+  .container {
+    max-width: 900px;
+    margin: 0 auto;
+    padding: 24px 16px 80px;
+  }
+
+  /* ── HEADER ── */
+  .header {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    padding-bottom: 24px;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 32px;
+  }
+  .header-left {
+    display: flex;
+    align-items: baseline;
+    gap: 12px;
+  }
+  .header h1 {
+    font-size: 28px;
+    font-weight: 700;
+    letter-spacing: -1px;
+    text-transform: lowercase;
+  }
+  .header .version {
+    color: var(--dim);
+    font-size: 11px;
+    font-weight: 400;
+  }
+  .status-indicator {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 11px;
+    color: var(--dim);
+    text-transform: lowercase;
+  }
+  .status-dot {
+    width: 8px;
+    height: 8px;
+    background: #D71921;
+    display: inline-block;
+    transition: background 0.3s;
+  }
+  .status-dot.connected {
+    background: #00ff66;
+  }
+
+  /* ── SECTION ── */
+  .section {
+    margin-bottom: 40px;
+  }
+  .section-title {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: var(--dim);
+    margin-bottom: 16px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  /* ── LED GRID ── */
+  .grid-wrapper {
+    display: flex;
+    justify-content: center;
+    padding: 16px 0;
+  }
+  .led-grid {
+    display: grid;
+    grid-template-columns: repeat(13, var(--cell));
+    grid-template-rows: repeat(13, var(--cell));
+    gap: var(--cell-gap);
+    user-select: none;
+    -webkit-user-select: none;
+    touch-action: none;
+  }
+  .led-cell {
+    width: var(--cell);
+    height: var(--cell);
+    background: transparent;
+    position: relative;
+    cursor: default;
+  }
+  .led-cell.active {
+    cursor: pointer;
+    background: rgba(255,255,255,0.04);
+    border: 1px solid rgba(255,255,255,0.06);
+    transition: background 0.15s, box-shadow 0.15s;
+  }
+  .led-cell.active:hover {
+    border-color: rgba(255,255,255,0.2);
+  }
+  .led-cell.active .led-light {
+    position: absolute;
+    inset: 2px;
+    background: #fff;
+    opacity: 0;
+    transition: opacity 0.15s;
+  }
+  .led-cell.active .led-light.on {
+    box-shadow: 0 0 6px rgba(255,255,255,0.4);
+  }
+  .led-cell .tooltip {
+    display: none;
+    position: absolute;
+    bottom: calc(100% + 4px);
+    left: 50%;
+    transform: translateX(-50%);
+    background: #1a1a1a;
+    color: #fff;
+    font-size: 10px;
+    padding: 2px 6px;
+    white-space: nowrap;
+    z-index: 100;
+    pointer-events: none;
+    border: 1px solid var(--border);
+  }
+  .led-cell.active:hover .tooltip {
+    display: block;
+  }
+
+  /* ── EDITOR GRID (larger) ── */
+  .editor-grid {
+    --cell: 28px;
+  }
+  @media (max-width: 500px) {
+    .editor-grid {
+      --cell: 20px;
+    }
+  }
+
+  /* ── BUTTONS ── */
+  .btn-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 12px;
+  }
+  .btn {
+    font-family: var(--font);
+    font-size: 11px;
+    text-transform: lowercase;
+    background: transparent;
+    color: var(--fg);
+    border: 1px solid var(--border);
+    padding: 10px 16px;
+    cursor: pointer;
+    transition: all 0.15s;
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    white-space: nowrap;
+  }
+  .btn:hover {
+    border-color: #555;
+    background: rgba(255,255,255,0.03);
+  }
+  .btn:active {
+    background: rgba(255,255,255,0.08);
+  }
+  .btn.active {
+    border-color: var(--accent);
+    color: var(--accent);
+    background: rgba(215,25,33,0.08);
+  }
+  .btn.accent {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+  .btn.accent:hover {
+    background: rgba(215,25,33,0.1);
+  }
+
+  /* ── SLIDER ── */
+  .slider-row {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+  }
+  .slider-label {
+    font-size: 11px;
+    color: var(--dim);
+    text-transform: lowercase;
+    min-width: 70px;
+  }
+  .slider-value {
+    font-size: 16px;
+    font-weight: 700;
+    min-width: 40px;
+    text-align: right;
+  }
+  input[type="range"] {
+    -webkit-appearance: none;
+    appearance: none;
+    flex: 1;
+    height: 2px;
+    background: var(--border);
+    outline: none;
+    cursor: pointer;
+  }
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 16px;
+    height: 16px;
+    background: var(--fg);
+    cursor: pointer;
+  }
+  input[type="range"]::-moz-range-thumb {
+    width: 16px;
+    height: 16px;
+    background: var(--fg);
+    border: none;
+    cursor: pointer;
+  }
+
+  /* ── INPUTS ── */
+  .input-row {
+    display: flex;
+    gap: 6px;
+    margin-bottom: 8px;
+    align-items: stretch;
+  }
+  .input-row label {
+    font-size: 11px;
+    color: var(--dim);
+    text-transform: lowercase;
+    display: flex;
+    align-items: center;
+    min-width: 60px;
+  }
+  input[type="text"], input[type="number"] {
+    font-family: var(--font);
+    font-size: 13px;
+    background: transparent;
+    color: var(--fg);
+    border: 1px solid var(--border);
+    padding: 10px 12px;
+    flex: 1;
+    outline: none;
+    min-height: 44px;
+  }
+  input[type="text"]:focus, input[type="number"]:focus {
+    border-color: #555;
+  }
+
+  /* ── PRESETS ── */
+  .presets-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+    gap: 12px;
+  }
+  .preset-card {
+    border: 1px solid var(--border);
+    padding: 8px;
+    cursor: pointer;
+    transition: border-color 0.15s;
+  }
+  .preset-card:hover {
+    border-color: #555;
+  }
+  .preset-card:active {
+    border-color: var(--accent);
+  }
+  .preset-name {
+    font-size: 10px;
+    color: var(--dim);
+    text-transform: lowercase;
+    margin-top: 6px;
+    text-align: center;
+  }
+  .preset-thumb {
+    display: grid;
+    grid-template-columns: repeat(13, 1fr);
+    gap: 0.5px;
+    aspect-ratio: 1;
+  }
+  .preset-thumb .px {
+    aspect-ratio: 1;
+  }
+
+  /* ── MONITOR ── */
+  .monitor-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+    gap: 12px;
+  }
+  .monitor-card {
+    border: 1px solid var(--border);
+    padding: 12px 16px;
+  }
+  .monitor-label {
+    font-size: 10px;
+    color: var(--dim);
+    text-transform: lowercase;
+    letter-spacing: 1px;
+    margin-bottom: 4px;
+  }
+  .monitor-value {
+    font-size: 20px;
+    font-weight: 700;
+    margin-bottom: 6px;
+  }
+  .monitor-bar {
+    height: 2px;
+    background: var(--border);
+    position: relative;
+  }
+  .monitor-bar-fill {
+    position: absolute;
+    left: 0;
+    top: 0;
+    height: 100%;
+    background: var(--fg);
+    transition: width 0.5s;
+  }
+
+  /* ── FRAME LIST ── */
+  .frame-list {
+    border: 1px solid var(--border);
+    margin-top: 16px;
+    max-height: 200px;
+    overflow-y: auto;
+  }
+  .frame-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 12px;
+    border-bottom: 1px solid var(--border);
+    font-size: 11px;
+    cursor: pointer;
+  }
+  .frame-item:last-child {
+    border-bottom: none;
+  }
+  .frame-item:hover {
+    background: rgba(255,255,255,0.03);
+  }
+  .frame-item.selected {
+    background: rgba(215,25,33,0.08);
+    border-left: 2px solid var(--accent);
+  }
+  .frame-item .frame-idx {
+    color: var(--dim);
+    min-width: 24px;
+  }
+  .frame-item input {
+    width: 60px;
+    font-family: var(--font);
+    font-size: 11px;
+    background: transparent;
+    color: var(--fg);
+    border: 1px solid var(--border);
+    padding: 2px 6px;
+    text-align: center;
+  }
+  .frame-item .del-btn {
+    color: var(--dim);
+    cursor: pointer;
+    margin-left: auto;
+  }
+  .frame-item .del-btn:hover {
+    color: var(--accent);
+  }
+
+  /* ── TABS ── */
+  .tab-row {
+    display: flex;
+    gap: 0;
+    margin-bottom: 16px;
+  }
+  .tab-btn {
+    font-family: var(--font);
+    font-size: 11px;
+    text-transform: lowercase;
+    background: transparent;
+    color: var(--dim);
+    border: 1px solid var(--border);
+    border-right: none;
+    padding: 8px 16px;
+    cursor: pointer;
+    min-height: 44px;
+  }
+  .tab-btn:last-child {
+    border-right: 1px solid var(--border);
+  }
+  .tab-btn.active {
+    color: var(--fg);
+    border-bottom-color: transparent;
+    background: rgba(255,255,255,0.03);
+  }
+
+  /* ── RESPONSIVE ── */
+  @media (max-width: 600px) {
+    :root {
+      --cell: 16px;
+      --cell-gap: 1px;
+    }
+    .container {
+      padding: 16px 10px 60px;
+    }
+    .header h1 {
+      font-size: 20px;
+    }
+    .btn {
+      padding: 8px 10px;
+      font-size: 10px;
+    }
+    .presets-grid {
+      grid-template-columns: repeat(auto-fill, minmax(90px, 1fr));
+    }
+    .monitor-grid {
+      grid-template-columns: 1fr 1fr;
+    }
+  }
+
+  @media (max-width: 400px) {
+    :root {
+      --cell: 13px;
+    }
+    .editor-grid {
+      --cell: 18px !important;
+    }
+  }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <!-- ═══════════════ HEADER ═══════════════ -->
+  <header class="header">
+    <div class="header-left">
+      <h1>glyph-cli</h1>
+      <span class="version">v3.0.0</span>
+    </div>
+    <div class="status-indicator">
+      <span class="status-dot" id="statusDot"></span>
+      <span id="statusText">disconnected</span>
+    </div>
+  </header>
+
+  <!-- ═══════════════ LIVE MATRIX ═══════════════ -->
+  <section class="section">
+    <div class="section-title">LIVE MATRIX</div>
+    <div class="grid-wrapper">
+      <div class="led-grid" id="liveGrid"></div>
+    </div>
+  </section>
+
+  <!-- ═══════════════ QUICK CONTROLS ═══════════════ -->
+  <section class="section">
+    <div class="section-title">QUICK CONTROLS</div>
+    <div class="btn-row" id="cmdButtons">
+      <button class="btn" data-cmd="on">on</button>
+      <button class="btn" data-cmd="off">off</button>
+      <button class="btn" data-cmd="fill" data-args="2000">fill</button>
+      <button class="btn" data-cmd="breathe">breathe</button>
+      <button class="btn" data-cmd="rain">rain</button>
+      <button class="btn" data-cmd="snake">snake</button>
+      <button class="btn" data-cmd="sparkle">sparkle</button>
+      <button class="btn" data-cmd="fireworks">fireworks</button>
+      <button class="btn" data-cmd="gameoflife">game of life</button>
+      <button class="btn" data-cmd="pong">pong</button>
+    </div>
+    <div class="btn-row">
+      <button class="btn" id="redOn" data-cmd="red_on">red led on</button>
+      <button class="btn" id="redOff" data-cmd="red_off">red led off</button>
+      <button class="btn" id="redBlink" data-cmd="red_blink">red led blink</button>
+    </div>
+  </section>
+
+  <!-- ═══════════════ BRIGHTNESS ═══════════════ -->
+  <section class="section">
+    <div class="section-title">BRIGHTNESS</div>
+    <div class="slider-row">
+      <span class="slider-label">global</span>
+      <input type="range" id="brightnessSlider" min="0" max="255" value="128">
+      <span class="slider-value" id="brightnessVal">128</span>
+    </div>
+  </section>
+
+  <!-- ═══════════════ TEXT ═══════════════ -->
+  <section class="section">
+    <div class="section-title">TEXT &amp; DISPLAY</div>
+    <div class="input-row">
+      <label>scroll</label>
+      <input type="text" id="scrollText" placeholder="message to scroll...">
+      <button class="btn accent" onclick="sendCmd('text',document.getElementById('scrollText').value)">send</button>
+    </div>
+    <div class="input-row">
+      <label>number</label>
+      <input type="number" id="numDisplay" placeholder="0-999" min="0" max="999">
+      <button class="btn accent" onclick="sendCmd('number',document.getElementById('numDisplay').value)">send</button>
+    </div>
+    <div class="input-row">
+      <label>morse</label>
+      <input type="text" id="morseText" placeholder="morse code input...">
+      <button class="btn accent" onclick="sendCmd('morse',document.getElementById('morseText').value)">send</button>
+    </div>
+    <div class="btn-row" style="margin-top:12px">
+      <button class="btn" data-cmd="clock_digital">digital clock</button>
+      <button class="btn" data-cmd="clock_analog">analog clock</button>
+    </div>
+  </section>
+
+  <!-- ═══════════════ PATTERN EDITOR ═══════════════ -->
+  <section class="section">
+    <div class="section-title">PATTERN EDITOR</div>
+    <div class="slider-row" style="margin-bottom:12px">
+      <span class="slider-label">brush</span>
+      <input type="range" id="brushSlider" min="0" max="4095" value="4095">
+      <span class="slider-value" id="brushVal">4095</span>
+    </div>
+    <div class="grid-wrapper">
+      <div class="led-grid editor-grid" id="editorGrid"></div>
+    </div>
+    <div class="btn-row" style="margin-top:12px">
+      <button class="btn accent" onclick="pushEditorFrame()">push to device</button>
+      <button class="btn" onclick="clearEditor()">clear</button>
+      <button class="btn" onclick="addFrame()">+ add frame</button>
+      <button class="btn" onclick="previewAnimation()">preview</button>
+      <button class="btn" onclick="exportFrames()">export json</button>
+      <button class="btn" onclick="importFrames()">import json</button>
+    </div>
+    <div class="frame-list" id="frameList"></div>
+  </section>
+
+  <!-- ═══════════════ PRESETS ═══════════════ -->
+  <section class="section">
+    <div class="section-title">PRESETS GALLERY</div>
+    <div class="presets-grid" id="presetsGrid"></div>
+  </section>
+
+  <!-- ═══════════════ SYSTEM MONITOR ═══════════════ -->
+  <section class="section">
+    <div class="section-title">SYSTEM MONITOR</div>
+    <div class="monitor-grid">
+      <div class="monitor-card">
+        <div class="monitor-label">cpu usage</div>
+        <div class="monitor-value" id="monCpu">--</div>
+        <div class="monitor-bar"><div class="monitor-bar-fill" id="monCpuBar" style="width:0%"></div></div>
+      </div>
+      <div class="monitor-card">
+        <div class="monitor-label">battery</div>
+        <div class="monitor-value" id="monBat">--</div>
+        <div class="monitor-bar"><div class="monitor-bar-fill" id="monBatBar" style="width:0%"></div></div>
+      </div>
+      <div class="monitor-card">
+        <div class="monitor-label">ram usage</div>
+        <div class="monitor-value" id="monRam">--</div>
+        <div class="monitor-bar"><div class="monitor-bar-fill" id="monRamBar" style="width:0%"></div></div>
+      </div>
+      <div class="monitor-card">
+        <div class="monitor-label">temperature</div>
+        <div class="monitor-value" id="monTemp">--</div>
+        <div class="monitor-bar"><div class="monitor-bar-fill" id="monTempBar" style="width:0%"></div></div>
+      </div>
+    </div>
+  </section>
+
+</div>
+
+<script>
+// ═══════════════════════════════════════════════════════════════════
+// GRID MASK DATA
+// ═══════════════════════════════════════════════════════════════════
+const ROWS = [
+  { start: 4, count: 5 },   // row 0:  cols 4-8
+  { start: 2, count: 9 },   // row 1:  cols 2-10
+  { start: 1, count: 11 },  // row 2:  cols 1-11
+  { start: 1, count: 11 },  // row 3:  cols 1-11
+  { start: 0, count: 13 },  // row 4:  cols 0-12
+  { start: 0, count: 13 },  // row 5:  cols 0-12
+  { start: 0, count: 13 },  // row 6:  cols 0-12
+  { start: 0, count: 13 },  // row 7:  cols 0-12
+  { start: 0, count: 13 },  // row 8:  cols 0-12
+  { start: 1, count: 11 },  // row 9:  cols 1-11
+  { start: 1, count: 11 },  // row 10: cols 1-11
+  { start: 2, count: 9 },   // row 11: cols 2-10
+  { start: 4, count: 5 },   // row 12: cols 4-8
+];
+
+// Build lookup: [row][col] -> LED index, or -1 for dead
+const GRID_MAP = [];
+const LED_POSITIONS = []; // index -> {row, col}
+let ledIdx = 0;
+for (let r = 0; r < 13; r++) {
+  GRID_MAP[r] = [];
+  for (let c = 0; c < 13; c++) {
+    if (c >= ROWS[r].start && c < ROWS[r].start + ROWS[r].count) {
+      GRID_MAP[r][c] = ledIdx;
+      LED_POSITIONS[ledIdx] = { row: r, col: c };
+      ledIdx++;
+    } else {
+      GRID_MAP[r][c] = -1;
+    }
+  }
+}
+const TOTAL_LEDS = 137;
+
+// ═══════════════════════════════════════════════════════════════════
+// STATE
+// ═══════════════════════════════════════════════════════════════════
+let liveFrame = new Array(TOTAL_LEDS).fill(0);
+let currentBrightness = 128;
+let currentMode = 0;
+let connected = false;
+let activeCmd = null;
+
+// Editor state
+let editorFrame = new Array(TOTAL_LEDS).fill(0);
+let editorPainting = false;
+let editorPaintValue = -1; // determined on mousedown
+let frames = []; // [{frame:[...], duration:200}]
+let selectedFrameIdx = -1;
+let previewRunning = false;
+
+// ═══════════════════════════════════════════════════════════════════
+// GRID BUILDER
+// ═══════════════════════════════════════════════════════════════════
+function buildGrid(container, id, onClick, isEditor) {
+  container.innerHTML = '';
+  const cells = [];
+  for (let r = 0; r < 13; r++) {
+    for (let c = 0; c < 13; c++) {
+      const cell = document.createElement('div');
+      cell.className = 'led-cell';
+      const idx = GRID_MAP[r][c];
+      if (idx >= 0) {
+        cell.classList.add('active');
+        cell.dataset.led = idx;
+        const light = document.createElement('div');
+        light.className = 'led-light';
+        cell.appendChild(light);
+        const tip = document.createElement('div');
+        tip.className = 'tooltip';
+        tip.textContent = `led ${idx}`;
+        cell.appendChild(tip);
+        if (onClick) {
+          cell.addEventListener('pointerdown', (e) => onClick(idx, cell, e, 'down'));
+          cell.addEventListener('pointerenter', (e) => onClick(idx, cell, e, 'enter'));
+          cell.addEventListener('pointerup', (e) => onClick(idx, cell, e, 'up'));
+        }
+      }
+      cells.push({ el: cell, idx });
+      container.appendChild(cell);
+    }
+  }
+  return cells;
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// LIVE MATRIX
+// ═══════════════════════════════════════════════════════════════════
+let liveCells = [];
+let livePainting = false;
+let livePaintTarget = 0; // brightness to paint with
+
+function initLiveGrid() {
+  liveCells = buildGrid(
+    document.getElementById('liveGrid'),
+    'live',
+    handleLivePointer,
+    false
+  );
+}
+
+function handleLivePointer(idx, cell, e, phase) {
+  if (phase === 'down') {
+    e.preventDefault();
+    livePainting = true;
+    // Toggle: if currently on, paint off. If off, paint max.
+    livePaintTarget = liveFrame[idx] > 0 ? 0 : 4095;
+    paintLiveLed(idx);
+  } else if (phase === 'enter' && livePainting) {
+    paintLiveLed(idx);
+  } else if (phase === 'up') {
+    livePainting = false;
+  }
+}
+
+function paintLiveLed(idx) {
+  liveFrame[idx] = livePaintTarget;
+  updateLiveCell(idx);
+  fetch('/api/pixel', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ led: idx, brightness: livePaintTarget })
+  }).catch(() => {});
+}
+
+function updateLiveCell(idx) {
+  const cell = liveCells.find(c => c.idx === idx);
+  if (!cell) return;
+  const light = cell.el.querySelector('.led-light');
+  if (!light) return;
+  const brightness = liveFrame[idx] / 4095;
+  light.style.opacity = brightness;
+  if (brightness > 0) {
+    light.classList.add('on');
+  } else {
+    light.classList.remove('on');
+  }
+}
+
+function updateAllLiveCells() {
+  for (let i = 0; i < TOTAL_LEDS; i++) {
+    updateLiveCell(i);
+  }
+}
+
+document.addEventListener('pointerup', () => {
+  livePainting = false;
+  editorPainting = false;
+});
+
+// ═══════════════════════════════════════════════════════════════════
+// EDITOR GRID
+// ═══════════════════════════════════════════════════════════════════
+let editorCells = [];
+
+function initEditorGrid() {
+  editorCells = buildGrid(
+    document.getElementById('editorGrid'),
+    'editor',
+    handleEditorPointer,
+    true
+  );
+  updateAllEditorCells();
+}
+
+function handleEditorPointer(idx, cell, e, phase) {
+  const brushVal = parseInt(document.getElementById('brushSlider').value);
+  if (phase === 'down') {
+    e.preventDefault();
+    editorPainting = true;
+    // Toggle logic: if LED is close to brush value, turn off; else paint
+    editorPaintValue = editorFrame[idx] > 0 ? 0 : brushVal;
+    editorFrame[idx] = editorPaintValue;
+    updateEditorCell(idx);
+  } else if (phase === 'enter' && editorPainting) {
+    editorFrame[idx] = editorPaintValue;
+    updateEditorCell(idx);
+  } else if (phase === 'up') {
+    editorPainting = false;
+  }
+}
+
+function updateEditorCell(idx) {
+  const cell = editorCells.find(c => c.idx === idx);
+  if (!cell) return;
+  const light = cell.el.querySelector('.led-light');
+  if (!light) return;
+  const brightness = editorFrame[idx] / 4095;
+  light.style.opacity = brightness;
+  if (brightness > 0) {
+    light.classList.add('on');
+  } else {
+    light.classList.remove('on');
+  }
+}
+
+function updateAllEditorCells() {
+  for (let i = 0; i < TOTAL_LEDS; i++) {
+    updateEditorCell(i);
+  }
+}
+
+function clearEditor() {
+  editorFrame = new Array(TOTAL_LEDS).fill(0);
+  updateAllEditorCells();
+}
+
+function pushEditorFrame() {
+  fetch('/api/frame', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ frame: editorFrame })
+  }).catch(() => {});
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// FRAME LIST (animation editor)
+// ═══════════════════════════════════════════════════════════════════
+function addFrame() {
+  frames.push({ frame: [...editorFrame], duration: 200 });
+  renderFrameList();
+}
+
+function renderFrameList() {
+  const list = document.getElementById('frameList');
+  list.innerHTML = '';
+  if (frames.length === 0) {
+    list.innerHTML = '<div style="padding:12px;color:#555;font-size:11px;">no frames yet. draw a pattern and click "+ add frame".</div>';
+    return;
+  }
+  frames.forEach((f, i) => {
+    const item = document.createElement('div');
+    item.className = 'frame-item' + (i === selectedFrameIdx ? ' selected' : '');
+    item.innerHTML = `
+      <span class="frame-idx">${i}</span>
+      <span>frame ${i}</span>
+      <input type="number" value="${f.duration}" min="50" step="50" title="duration (ms)"
+             onclick="event.stopPropagation()"
+             onchange="frames[${i}].duration=parseInt(this.value)||200">
+      <span>ms</span>
+      <span class="del-btn" onclick="event.stopPropagation();frames.splice(${i},1);if(selectedFrameIdx>=${frames.length})selectedFrameIdx=-1;renderFrameList();">x</span>
+    `;
+    item.addEventListener('click', () => {
+      selectedFrameIdx = i;
+      editorFrame = [...f.frame];
+      updateAllEditorCells();
+      renderFrameList();
+    });
+    list.appendChild(item);
+  });
+}
+
+function previewAnimation() {
+  if (frames.length === 0) return;
+  if (previewRunning) {
+    previewRunning = false;
+    return;
+  }
+  previewRunning = true;
+  let i = 0;
+  function step() {
+    if (!previewRunning || frames.length === 0) {
+      previewRunning = false;
+      return;
+    }
+    const f = frames[i % frames.length];
+    editorFrame = [...f.frame];
+    updateAllEditorCells();
+    selectedFrameIdx = i % frames.length;
+    renderFrameList();
+    i++;
+    setTimeout(step, f.duration);
+  }
+  step();
+}
+
+function exportFrames() {
+  const data = JSON.stringify({ frames }, null, 2);
+  const blob = new Blob([data], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'glyph-animation.json';
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+function importFrames() {
+  const input = document.createElement('input');
+  input.type = 'file';
+  input.accept = '.json';
+  input.onchange = (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+      try {
+        const data = JSON.parse(ev.target.result);
+        if (data.frames && Array.isArray(data.frames)) {
+          frames = data.frames;
+          selectedFrameIdx = -1;
+          renderFrameList();
+        }
+      } catch (err) {
+        console.error('Import failed:', err);
+      }
+    };
+    reader.readAsText(file);
+  };
+  input.click();
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// COMMAND BUTTONS
+// ═══════════════════════════════════════════════════════════════════
+function sendCmd(cmd, args) {
+  const body = { cmd };
+  if (args !== undefined && args !== '') body.args = String(args);
+  fetch('/api/cmd', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body)
+  }).catch(() => {});
+  // Highlight
+  activeCmd = cmd;
+  updateCmdHighlights();
+}
+
+function updateCmdHighlights() {
+  document.querySelectorAll('#cmdButtons .btn').forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.cmd === activeCmd);
+  });
+}
+
+document.querySelectorAll('[data-cmd]').forEach(btn => {
+  btn.addEventListener('click', () => {
+    sendCmd(btn.dataset.cmd, btn.dataset.args || '');
+  });
+});
+
+// ═══════════════════════════════════════════════════════════════════
+// BRIGHTNESS SLIDER
+// ═══════════════════════════════════════════════════════════════════
+const brightnessSlider = document.getElementById('brightnessSlider');
+const brightnessVal = document.getElementById('brightnessVal');
+let brightnessTimeout = null;
+
+brightnessSlider.addEventListener('input', () => {
+  brightnessVal.textContent = brightnessSlider.value;
+  clearTimeout(brightnessTimeout);
+  brightnessTimeout = setTimeout(() => {
+    sendCmd('brightness', brightnessSlider.value);
+  }, 100);
+});
+
+// ═══════════════════════════════════════════════════════════════════
+// BRUSH SLIDER
+// ═══════════════════════════════════════════════════════════════════
+const brushSlider = document.getElementById('brushSlider');
+const brushVal = document.getElementById('brushVal');
+brushSlider.addEventListener('input', () => {
+  brushVal.textContent = brushSlider.value;
+});
+
+// ═══════════════════════════════════════════════════════════════════
+// POLLING
+// ═══════════════════════════════════════════════════════════════════
+let pollTimer = null;
+
+async function pollStatus() {
+  try {
+    const res = await fetch('/api/status');
+    if (!res.ok) throw new Error('bad status');
+    const data = await res.json();
+
+    // Connection status
+    if (!connected) {
+      connected = true;
+      document.getElementById('statusDot').classList.add('connected');
+      document.getElementById('statusText').textContent = 'connected';
+    }
+
+    // Frame
+    if (data.frame && data.frame.length === TOTAL_LEDS) {
+      liveFrame = data.frame;
+      updateAllLiveCells();
+    }
+
+    // Brightness
+    if (data.brightness !== undefined) {
+      currentBrightness = data.brightness;
+      if (document.activeElement !== brightnessSlider) {
+        brightnessSlider.value = currentBrightness;
+        brightnessVal.textContent = currentBrightness;
+      }
+    }
+
+    // Operating mode
+    if (data.operating_mode !== undefined) {
+      currentMode = data.operating_mode;
+    }
+
+    // System monitor
+    if (data.cpu !== undefined) {
+      document.getElementById('monCpu').textContent = data.cpu + '%';
+      document.getElementById('monCpuBar').style.width = data.cpu + '%';
+    }
+    if (data.battery !== undefined) {
+      document.getElementById('monBat').textContent = data.battery + '%';
+      document.getElementById('monBatBar').style.width = data.battery + '%';
+    }
+    if (data.ram !== undefined) {
+      document.getElementById('monRam').textContent = data.ram + '%';
+      document.getElementById('monRamBar').style.width = data.ram + '%';
+    }
+    if (data.temperature !== undefined) {
+      document.getElementById('monTemp').textContent = data.temperature + 'C';
+      document.getElementById('monTempBar').style.width = Math.min(data.temperature, 100) + '%';
+    }
+
+  } catch (e) {
+    if (connected) {
+      connected = false;
+      document.getElementById('statusDot').classList.remove('connected');
+      document.getElementById('statusText').textContent = 'disconnected';
+    }
+  }
+}
+
+function startPolling() {
+  pollStatus();
+  pollTimer = setInterval(pollStatus, 500);
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// PRESETS
+// ═══════════════════════════════════════════════════════════════════
+const PRESETS = {
+  'spiral': generateSpiral(),
+  'checkerboard': generateCheckerboard(),
+  'loading spinner': generateSpinner(),
+  'radar': generateRadar(),
+  'expanding circle': generateExpandingCircle(),
+  'sparkle': generateSparklePreset(),
+  'crosshair': generateCrosshair(),
+  'arrows': generateArrows(),
+  'smiley face': generateSmiley(),
+  'nothing dot': generateNothingDot(),
+  'ring': generateRing(),
+  'diamond': generateDiamond(),
+};
+
+function generateSpiral() {
+  const f = new Array(TOTAL_LEDS).fill(0);
+  const cx = 6, cy = 6;
+  for (let i = 0; i < TOTAL_LEDS; i++) {
+    const p = LED_POSITIONS[i];
+    const dx = p.col - cx, dy = p.row - cy;
+    const angle = Math.atan2(dy, dx);
+    const dist = Math.sqrt(dx * dx + dy * dy);
+    const spiral = (angle / Math.PI + dist / 3) % 1;
+    f[i] = Math.round(Math.abs(spiral) * 4095);
+  }
+  return f;
+}
+
+function generateCheckerboard() {
+  const f = new Array(TOTAL_LEDS).fill(0);
+  for (let i = 0; i < TOTAL_LEDS; i++) {
+    const p = LED_POSITIONS[i];
+    f[i] = (p.row + p.col) % 2 === 0 ? 4095 : 0;
+  }
+  return f;
+}
+
+function generateSpinner() {
+  const f = new Array(TOTAL_LEDS).fill(0);
+  const cx = 6, cy = 6;
+  for (let i = 0; i < TOTAL_LEDS; i++) {
+    const p = LED_POSITIONS[i];
+    const dx = p.col - cx, dy = p.row - cy;
+    const dist = Math.sqrt(dx * dx + dy * dy);
+    if (dist >= 4.5 && dist <= 6.5) {
+      const angle = (Math.atan2(dy, dx) + Math.PI) / (2 * Math.PI);
+      f[i] = Math.round(angle * 4095);
+    }
+  }
+  return f;
+}
+
+function generateRadar() {
+  const f = new Array(TOTAL_LEDS).fill(0);
+  const cx = 6, cy = 6;
+  for (let i = 0; i < TOTAL_LEDS; i++) {
+    const p = LED_POSITIONS[i];
+    const dx = p.col - cx, dy = p.row - cy;
+    const angle = (Math.atan2(dy, dx) + Math.PI) / (2 * Math.PI);
+    const dist = Math.sqrt(dx * dx + dy * dy);
+    if (dist <= 6.5) {
+      // Bright wedge
+      if (angle > 0.0 && angle < 0.15) {
+        f[i] = Math.round(4095 * (1 - dist / 7));
+      }
+      // Rings
+      if (Math.abs(dist - 2) < 0.6 || Math.abs(dist - 4) < 0.6 || Math.abs(dist - 6) < 0.6) {
+        f[i] = Math.max(f[i], 800);
+      }
+      // Center
+      if (dist < 1) f[i] = 4095;
+    }
+  }
+  return f;
+}
+
+function generateExpandingCircle() {
+  const f = new Array(TOTAL_LEDS).fill(0);
+  const cx = 6, cy = 6;
+  for (let i = 0; i < TOTAL_LEDS; i++) {
+    const p = LED_POSITIONS[i];
+    const dist = Math.sqrt((p.col - cx) ** 2 + (p.row - cy) ** 2);
+    if (Math.abs(dist - 4) < 1.2) {
+      f[i] = Math.round(4095 * (1 - Math.abs(dist - 4) / 1.2));
+    }
+  }
+  return f;
+}
+
+function generateSparklePreset() {
+  const f = new Array(TOTAL_LEDS).fill(0);
+  // Deterministic pseudo-random sparkle
+  for (let i = 0; i < TOTAL_LEDS; i++) {
+    const hash = ((i * 2654435761) >>> 0) % 100;
+    if (hash < 20) {
+      f[i] = 2000 + (hash * 100);
+    }
+  }
+  return f;
+}
+
+function generateCrosshair() {
+  const f = new Array(TOTAL_LEDS).fill(0);
+  const cx = 6, cy = 6;
+  for (let i = 0; i < TOTAL_LEDS; i++) {
+    const p = LED_POSITIONS[i];
+    if (p.row === cy || p.col === cx) {
+      f[i] = 4095;
+    }
+    // Center bright
+    const dist = Math.sqrt((p.col - cx) ** 2 + (p.row - cy) ** 2);
+    if (dist < 1.5) f[i] = 4095;
+  }
+  return f;
+}
+
+function generateArrows() {
+  const f = new Array(TOTAL_LEDS).fill(0);
+  for (let i = 0; i < TOTAL_LEDS; i++) {
+    const p = LED_POSITIONS[i];
+    // Up arrow shape
+    const cx = 6;
+    if (p.col === cx && p.row >= 2 && p.row <= 10) {
+      f[i] = 4095; // shaft
+    }
+    // Arrowhead
+    const headRow = 2;
+    const diff = Math.abs(p.col - cx);
+    if (p.row >= headRow && p.row <= headRow + 3 && diff === (p.row - headRow) && diff <= 3) {
+      f[i] = 4095;
+    }
+  }
+  return f;
+}
+
+function generateSmiley() {
+  const f = new Array(TOTAL_LEDS).fill(0);
+  const cx = 6, cy = 6;
+  for (let i = 0; i < TOTAL_LEDS; i++) {
+    const p = LED_POSITIONS[i];
+    const r = p.row, c = p.col;
+    // Eyes
+    if ((r === 4 && (c === 4 || c === 8)) ||
+        (r === 3 && (c === 4 || c === 8))) {
+      f[i] = 4095;
+    }
+    // Mouth - smile curve
+    if (r === 8 && c >= 4 && c <= 8) f[i] = 4095;
+    if (r === 7 && (c === 3 || c === 9)) f[i] = 4095;
+    // Nose
+    if (r === 6 && c === 6) f[i] = 2000;
+  }
+  return f;
+}
+
+function generateNothingDot() {
+  const f = new Array(TOTAL_LEDS).fill(0);
+  const cx = 6, cy = 6;
+  for (let i = 0; i < TOTAL_LEDS; i++) {
+    const p = LED_POSITIONS[i];
+    const dist = Math.sqrt((p.col - cx) ** 2 + (p.row - cy) ** 2);
+    if (dist <= 2.5) {
+      f[i] = Math.round(4095 * (1 - dist / 3));
+    }
+  }
+  return f;
+}
+
+function generateRing() {
+  const f = new Array(TOTAL_LEDS).fill(0);
+  const cx = 6, cy = 6;
+  for (let i = 0; i < TOTAL_LEDS; i++) {
+    const p = LED_POSITIONS[i];
+    const dist = Math.sqrt((p.col - cx) ** 2 + (p.row - cy) ** 2);
+    if (dist >= 5 && dist <= 6.5) {
+      f[i] = 4095;
+    }
+  }
+  return f;
+}
+
+function generateDiamond() {
+  const f = new Array(TOTAL_LEDS).fill(0);
+  const cx = 6, cy = 6;
+  for (let i = 0; i < TOTAL_LEDS; i++) {
+    const p = LED_POSITIONS[i];
+    const manhattan = Math.abs(p.col - cx) + Math.abs(p.row - cy);
+    if (manhattan === 4 || manhattan === 5) {
+      f[i] = manhattan === 4 ? 4095 : 2000;
+    }
+  }
+  return f;
+}
+
+function renderPresetThumbnail(container, frame) {
+  container.innerHTML = '';
+  for (let r = 0; r < 13; r++) {
+    for (let c = 0; c < 13; c++) {
+      const px = document.createElement('div');
+      px.className = 'px';
+      const idx = GRID_MAP[r][c];
+      if (idx >= 0 && frame[idx] > 0) {
+        const b = frame[idx] / 4095;
+        px.style.background = `rgba(255,255,255,${b})`;
+      } else {
+        px.style.background = 'transparent';
+      }
+      container.appendChild(px);
+    }
+  }
+}
+
+function initPresets() {
+  const grid = document.getElementById('presetsGrid');
+  grid.innerHTML = '';
+  for (const [name, frame] of Object.entries(PRESETS)) {
+    const card = document.createElement('div');
+    card.className = 'preset-card';
+    card.addEventListener('click', () => {
+      // Push to device
+      fetch('/api/frame', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ frame })
+      }).catch(() => {});
+      // Also load into editor
+      editorFrame = [...frame];
+      updateAllEditorCells();
+    });
+
+    const thumb = document.createElement('div');
+    thumb.className = 'preset-thumb';
+    renderPresetThumbnail(thumb, frame);
+    card.appendChild(thumb);
+
+    const label = document.createElement('div');
+    label.className = 'preset-name';
+    label.textContent = name;
+    card.appendChild(label);
+
+    grid.appendChild(card);
+  }
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// INIT
+// ═══════════════════════════════════════════════════════════════════
+document.addEventListener('DOMContentLoaded', () => {
+  initLiveGrid();
+  initEditorGrid();
+  initPresets();
+  renderFrameList();
+  startPolling();
+});
+</script>
+</body>
+</html>

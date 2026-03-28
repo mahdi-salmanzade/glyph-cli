@@ -1,0 +1,180 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1028 1028" width="1028" height="1028" role="img" aria-labelledby="title desc">
+  <title id="title">Nothing Glyph 13x13 LED Matrix</title>
+  <desc id="desc">137 addressable square LEDs inside a circular mask. Each LED has an id of the form led-000 through led-136 and data-index, data-row, and data-col attributes for code driven control.</desc>
+  <style>
+    .bg { fill: #000000; }
+    .led { shape-rendering: geometricPrecision; }
+  </style>
+  <defs>
+    <clipPath id="glyphCircle">
+      <circle cx="514" cy="514" r="514"/>
+    </clipPath>
+  </defs>
+  <circle class="bg" cx="514" cy="514" r="514"/>
+  <g id="leds" clip-path="url(#glyphCircle)">
+    <g id="row-0" data-row="0">
+      <rect id="led-000" class="led on" data-index="0" data-row="0" data-col="4" data-on="0" x="357.91" y="97.195" width="55.861" height="55.861" rx="2.5" ry="2.5" fill="#f4f4f4"/>
+      <rect id="led-001" class="led on" data-index="1" data-row="0" data-col="5" data-on="0" x="422.865" y="97.195" width="55.861" height="55.861" rx="2.5" ry="2.5" fill="#f2f2f2"/>
+      <rect id="led-002" class="led on" data-index="2" data-row="0" data-col="6" data-on="0" x="487.819" y="97.195" width="55.861" height="55.861" rx="2.5" ry="2.5" fill="#f1f1f1"/>
+      <rect id="led-003" class="led on" data-index="3" data-row="0" data-col="7" data-on="0" x="552.774" y="97.195" width="55.861" height="55.861" rx="2.5" ry="2.5" fill="#f0f0f0"/>
+      <rect id="led-004" class="led on" data-index="4" data-row="0" data-col="8" data-on="0" x="617.729" y="97.195" width="55.861" height="55.861" rx="2.5" ry="2.5" fill="#efefef"/>
+    </g>
+    <g id="row-1" data-row="1">
+      <rect id="led-005" class="led on" data-index="5" data-row="1" data-col="2" data-on="0" x="228.001" y="162.174" width="55.861" height="55.861" rx="2.5" ry="2.5" fill="#e6e6e6"/>
+      <rect id="led-006" class="led on" data-index="6" data-row="1" data-col="3" data-on="0" x="292.956" y="162.174" width="55.861" height="55.861" rx="2.5" ry="2.5" fill="#e7e7e7"/>
+      <rect id="led-007" class="led on" data-index="7" data-row="1" data-col="4" data-on="0" x="357.91" y="162.174" width="55.861" height="55.861" rx="2.5" ry="2.5" fill="#e8e8e8"/>
+      <rect id="led-008" class="led on" data-index="8" data-row="1" data-col="5" data-on="0" x="422.865" y="162.174" width="55.861" height="55.861" rx="2.5" ry="2.5" fill="#e9e9e9"/>
+      <rect id="led-009" class="led on" data-index="9" data-row="1" data-col="6" data-on="0" x="487.819" y="162.174" width="55.861" height="55.861" rx="2.5" ry="2.5" fill="#eaeaea"/>
+      <rect id="led-010" class="led on" data-index="10" data-row="1" data-col="7" data-on="0" x="552.774" y="162.174" width="55.861" height="55.861" rx="2.5" ry="2.5" fill="#ebebeb"/>
+      <rect id="led-011" class="led on" data-index="11" data-row="1" data-col="8" data-on="0" x="617.729" y="162.174" width="55.861" height="55.861" rx="2.5" ry="2.5" fill="#ececec"/>
+      <rect id="led-012" class="led on" data-index="12" data-row="1" data-col="9" data-on="0" x="682.683" y="162.174" width="55.861" height="55.861" rx="2.5" ry="2.5" fill="#ededed"/>
+      <rect id="led-013" class="led on" data-index="13" data-row="1" data-col="10" data-on="0" x="747.638" y="162.174" width="55.861" height="55.861" rx="2.5" ry="2.5" fill="#eeeeee"/>
+    </g>
+    <g id="row-2" data-row="2">
+      <rect id="led-014" class="led on" data-index="14" data-row="2" data-col="1" data-on="0" x="163.047" y="227.153" width="55.861" height="55.861" rx="2.5" ry="2.5" fill="#e5e5e5"/>
+      <rect id="led-015" class="led on" data-index="15" data-row="2" data-col="2" data-on="0" x="228.001" y="227.153" width="55.861" height="55.861" rx="2.5" ry="2.5" fill="#e4e4e4"/>
+      <rect id="led-016" class="led on" data-index="16" data-row="2" data-col="3" data-on="0" x="292.956" y="227.153" width="55.861" height="55.861" rx="2.5" ry="2.5" fill="#e3e3e3"/>
+      <rect id="led-017" class="led on" data-index="17" data-row="2" data-col="4" data-on="0" x="357.91" y="227.153" width="55.861" height="55.861" rx="2.5" ry="2.5" fill="#e2e2e2"/>
+      <rect id="led-018" class="led on" data-index="18" data-row="2" data-col="5" data-on="0" x="422.865" y="227.153" width="55.861" height="55.861" rx="2.5" ry="2.5" fill="#e0e0e0"/>
+      <rect id="led-019" class="led on" data-index="19" data-row="2" data-col="6" data-on="0" x="487.819" y="227.153" width="55.861" height="55.861" rx="2.5" ry="2.5" fill="#dfdfdf"/>
+      <rect id="led-020" class="led on" data-index="20" data-row="2" data-col="7" data-on="0" x="552.774" y="227.153" width="55.861" height="55.861" rx="2.5" ry="2.5" fill="#dedede"/>
+      <rect id="led-021" class="led on" data-index="21" data-row="2" data-col="8" data-on="0" x="617.729" y="227.153" width="55.861" height="55.861" rx="2.5" ry="2.5" fill="#dddddd"/>
+      <rect id="led-022" class="led on" data-index="22" data-row="2" data-col="9" data-on="0" x="682.683" y="227.153" width="55.861" height="55.861" rx="2.5" ry="2.5" fill="#dcdcdc"/>
+      <rect id="led-023" class="led on" data-index="23" data-row="2" data-col="10" data-on="0" x="747.638" y="227.153" width="55.861" height="55.861" rx="2.5" ry="2.5" fill="#dbdbdb"/>
+      <rect id="led-024" class="led on" data-index="24" data-row="2" data-col="11" data-on="0" x="812.592" y="227.153" width="55.861" height="55.861" rx="2.5" ry="2.5" fill="#dadada"/>
+    </g>
+    <g id="row-3" data-row="3">
+      <rect id="led-025" class="led on" data-index="25" data-row="3" data-col="1" data-on="0" x="163.047" y="292.132" width="55.861" height="55.861" rx="2.5" ry="2.5" fill="#cfcfcf"/>
+      <rect id="led-026" class="led on" data-index="26" data-row="3" data-col="2" data-on="0" x="228.001" y="292.132" width="55.861" height="55.861" rx="2.5" ry="2.5" fill="#d0d0d0"/>
+      <rect id="led-027" class="led on" data-index="27" data-row="3" data-col="3" data-on="0" x="292.956" y="292.132" width="55.861" height="55.861" rx="2.5" ry="2.5" fill="#d1d1d1"/>
+      <rect id="led-028" class="led on" data-index="28" data-row="3" data-col="4" data-on="0" x="357.91" y="292.132" width="55.861" height="55.861" rx="2.5" ry="2.5" fill="#d2d2d2"/>
+      <rect id="led-029" class="led on" data-index="29" data-row="3" data-col="5" data-on="0" x="422.865" y="292.132" width="55.861" height="55.861" rx="2.5" ry="2.5" fill="#d3d3d3"/>
+      <rect id="led-030" class="led on" data-index="30" data-row="3" data-col="6" data-on="0" x="487.819" y="292.132" width="55.861" height="55.861" rx="2.5" ry="2.5" fill="#d4d4d4"/>
+      <rect id="led-031" class="led on" data-index="31" data-row="3" data-col="7" data-on="0" x="552.774" y="292.132" width="55.861" height="55.861" rx="2.5" ry="2.5" fill="#d5d5d5"/>
+      <rect id="led-032" class="led on" data-index="32" data-row="3" data-col="8" data-on="0" x="617.729" y="292.132" width="55.861" height="55.861" rx="2.5" ry="2.5" fill="#d6d6d6"/>
+      <rect id="led-033" class="led on" data-index="33" data-row="3" data-col="9" data-on="0" x="682.683" y="292.132" width="55.861" height="55.861" rx="2.5" ry="2.5" fill="#d7d7d7"/>
+      <rect id="led-034" class="led on" data-index="34" data-row="3" data-col="10" data-on="0" x="747.638" y="292.132" width="55.861" height="55.861" rx="2.5" ry="2.5" fill="#d8d8d8"/>
+      <rect id="led-035" class="led on" data-index="35" data-row="3" data-col="11" data-on="0" x="812.592" y="292.132" width="55.861" height="55.861" rx="2.5" ry="2.5" fill="#d9d9d9"/>
+    </g>
+    <g id="row-4" data-row="4">
+      <rect id="led-036" class="led on" data-index="36" data-row="4" data-col="0" data-on="0" x="98.092" y="357.111" width="55.861" height="55.861" rx="2.5" ry="2.5" fill="#cdcdcd"/>
+      <rect id="led-037" class="led on" data-index="37" data-row="4" data-col="1" data-on="0" x="163.047" y="357.111" width="55.861" height="55.861" rx="2.5" ry="2.5" fill="#cccccc"/>
+      <rect id="led-038" class="led on" data-index="38" data-row="4" data-col="2" data-on="0" x="228.001" y="357.111" width="55.861" height="55.861" rx="2.5" ry="2.5" fill="#cbcbcb"/>
+      <rect id="led-039" class="led on" data-index="39" data-row="4" data-col="3" data-on="0" x="292.956" y="357.111" width="55.861" height="55.861" rx="2.5" ry="2.5" fill="#cacaca"/>
+      <rect id="led-040" class="led on" data-index="40" data-row="4" data-col="4" data-on="0" x="357.91" y="357.111" width="55.861" height="55.861" rx="2.5" ry="2.5" fill="#c9c9c9"/>
+      <rect id="led-041" class="led on" data-index="41" data-row="4" data-col="5" data-on="0" x="422.865" y="357.111" width="55.861" height="55.861" rx="2.5" ry="2.5" fill="#c8c8c8"/>
+      <rect id="led-042" class="led on" data-index="42" data-row="4" data-col="6" data-on="0" x="487.819" y="357.111" width="55.861" height="55.861" rx="2.5" ry="2.5" fill="#c7c7c7"/>
+      <rect id="led-043" class="led on" data-index="43" data-row="4" data-col="7" data-on="0" x="552.774" y="357.111" width="55.861" height="55.861" rx="2.5" ry="2.5" fill="#c6c6c6"/>
+      <rect id="led-044" class="led on" data-index="44" data-row="4" data-col="8" data-on="0" x="617.729" y="357.111" width="55.861" height="55.861" rx="2.5" ry="2.5" fill="#c5c5c5"/>
+      <rect id="led-045" class="led on" data-index="45" data-row="4" data-col="9" data-on="0" x="682.683" y="357.111" width="55.861" height="55.861" rx="2.5" ry="2.5" fill="#c4c4c4"/>
+      <rect id="led-046" class="led on" data-index="46" data-row="4" data-col="10" data-on="0" x="747.638" y="357.111" width="55.861" height="55.861" rx="2.5" ry="2.5" fill="#c3c3c3"/>
+      <rect id="led-047" class="led on" data-index="47" data-row="4" data-col="11" data-on="0" x="812.592" y="357.111" width="55.861" height="55.861" rx="2.5" ry="2.5" fill="#c2c2c2"/>
+      <rect id="led-048" class="led on" data-index="48" data-row="4" data-col="12" data-on="0" x="877.547" y="357.111" width="55.861" height="55.861" rx="2.5" ry="2.5" fill="#c1c1c1"/>
+    </g>
+    <g id="row-5" data-row="5">
+      <rect id="led-049" class="led on" data-index="49" data-row="5" data-col="0" data-on="0" x="98.092" y="422.09" width="55.861" height="55.861" rx="2.5" ry="2.5" fill="#b3b3b3"/>
+      <rect id="led-050" class="led on" data-index="50" data-row="5" data-col="1" data-on="0" x="163.047" y="422.09" width="55.861" height="55.861" rx="2.5" ry="2.5" fill="#b4b4b4"/>
+      <rect id="led-051" class="led on" data-index="51" data-row="5" data-col="2" data-on="0" x="228.001" y="422.09" width="55.861" height="55.861" rx="2.5" ry="2.5" fill="#b5b5b5"/>
+      <rect id="led-052" class="led on" data-index="52" data-row="5" data-col="3" data-on="0" x="292.956" y="422.09" width="55.861" height="55.861" rx="2.5" ry="2.5" fill="#b6b6b6"/>
+      <rect id="led-053" class="led on" data-index="53" data-row="5" data-col="4" data-on="0" x="357.91" y="422.09" width="55.861" height="55.861" rx="2.5" ry="2.5" fill="#b7b7b7"/>
+      <rect id="led-054" class="led on" data-index="54" data-row="5" data-col="5" data-on="0" x="422.865" y="422.09" width="55.861" height="55.861" rx="2.5" ry="2.5" fill="#b8b8b8"/>
+      <rect id="led-055" class="led on" data-index="55" data-row="5" data-col="6" data-on="0" x="487.819" y="422.09" width="55.861" height="55.861" rx="2.5" ry="2.5" fill="#b9b9b9"/>
+      <rect id="led-056" class="led on" data-index="56" data-row="5" data-col="7" data-on="0" x="552.774" y="422.09" width="55.861" height="55.861" rx="2.5" ry="2.5" fill="#bbbbbb"/>
+      <rect id="led-057" class="led on" data-index="57" data-row="5" data-col="8" data-on="0" x="617.729" y="422.09" width="55.861" height="55.861" rx="2.5" ry="2.5" fill="#bcbcbc"/>
+      <rect id="led-058" class="led on" data-index="58" data-row="5" data-col="9" data-on="0" x="682.683" y="422.09" width="55.861" height="55.861" rx="2.5" ry="2.5" fill="#bdbdbd"/>
+      <rect id="led-059" class="led on" data-index="59" data-row="5" data-col="10" data-on="0" x="747.638" y="422.09" width="55.861" height="55.861" rx="2.5" ry="2.5" fill="#bebebe"/>
+      <rect id="led-060" class="led on" data-index="60" data-row="5" data-col="11" data-on="0" x="812.592" y="422.09" width="55.861" height="55.861" rx="2.5" ry="2.5" fill="#bfbfbf"/>
+      <rect id="led-061" class="led on" data-index="61" data-row="5" data-col="12" data-on="0" x="877.547" y="422.09" width="55.861" height="55.861" rx="2.5" ry="2.5" fill="#c0c0c0"/>
+    </g>
+    <g id="row-6" data-row="6">
+      <rect id="led-062" class="led on" data-index="62" data-row="6" data-col="0" data-on="0" x="98.092" y="487.069" width="55.861" height="55.861" rx="2.5" ry="2.5" fill="#b2b2b2"/>
+      <rect id="led-063" class="led on" data-index="63" data-row="6" data-col="1" data-on="0" x="163.047" y="487.069" width="55.861" height="55.861" rx="2.5" ry="2.5" fill="#b1b1b1"/>
+      <rect id="led-064" class="led on" data-index="64" data-row="6" data-col="2" data-on="0" x="228.001" y="487.069" width="55.861" height="55.861" rx="2.5" ry="2.5" fill="#b0b0b0"/>
+      <rect id="led-065" class="led on" data-index="65" data-row="6" data-col="3" data-on="0" x="292.956" y="487.069" width="55.861" height="55.861" rx="2.5" ry="2.5" fill="#afafaf"/>
+      <rect id="led-066" class="led on" data-index="66" data-row="6" data-col="4" data-on="0" x="357.91" y="487.069" width="55.861" height="55.861" rx="2.5" ry="2.5" fill="#aeaeae"/>
+      <rect id="led-067" class="led on" data-index="67" data-row="6" data-col="5" data-on="0" x="422.865" y="487.069" width="55.861" height="55.861" rx="2.5" ry="2.5" fill="#adadad"/>
+      <rect id="led-068" class="led on" data-index="68" data-row="6" data-col="6" data-on="0" x="487.819" y="487.069" width="55.861" height="55.861" rx="2.5" ry="2.5" fill="#acacac"/>
+      <rect id="led-069" class="led on" data-index="69" data-row="6" data-col="7" data-on="0" x="552.774" y="487.069" width="55.861" height="55.861" rx="2.5" ry="2.5" fill="#ababab"/>
+      <rect id="led-070" class="led on" data-index="70" data-row="6" data-col="8" data-on="0" x="617.729" y="487.069" width="55.861" height="55.861" rx="2.5" ry="2.5" fill="#aaaaaa"/>
+      <rect id="led-071" class="led on" data-index="71" data-row="6" data-col="9" data-on="0" x="682.683" y="487.069" width="55.861" height="55.861" rx="2.5" ry="2.5" fill="#a9a9a9"/>
+      <rect id="led-072" class="led on" data-index="72" data-row="6" data-col="10" data-on="0" x="747.638" y="487.069" width="55.861" height="55.861" rx="2.5" ry="2.5" fill="#a8a8a8"/>
+      <rect id="led-073" class="led on" data-index="73" data-row="6" data-col="11" data-on="0" x="812.592" y="487.069" width="55.861" height="55.861" rx="2.5" ry="2.5" fill="#a6a6a6"/>
+      <rect id="led-074" class="led on" data-index="74" data-row="6" data-col="12" data-on="0" x="877.547" y="487.069" width="55.861" height="55.861" rx="2.5" ry="2.5" fill="#a5a5a5"/>
+    </g>
+    <g id="row-7" data-row="7">
+      <rect id="led-075" class="led on" data-index="75" data-row="7" data-col="0" data-on="0" x="98.092" y="552.049" width="55.861" height="55.861" rx="2.5" ry="2.5" fill="#989898"/>
+      <rect id="led-076" class="led on" data-index="76" data-row="7" data-col="1" data-on="0" x="163.047" y="552.049" width="55.861" height="55.861" rx="2.5" ry="2.5" fill="#999999"/>
+      <rect id="led-077" class="led on" data-index="77" data-row="7" data-col="2" data-on="0" x="228.001" y="552.049" width="55.861" height="55.861" rx="2.5" ry="2.5" fill="#9a9a9a"/>
+      <rect id="led-078" class="led on" data-index="78" data-row="7" data-col="3" data-on="0" x="292.956" y="552.049" width="55.861" height="55.861" rx="2.5" ry="2.5" fill="#9b9b9b"/>
+      <rect id="led-079" class="led on" data-index="79" data-row="7" data-col="4" data-on="0" x="357.91" y="552.049" width="55.861" height="55.861" rx="2.5" ry="2.5" fill="#9c9c9c"/>
+      <rect id="led-080" class="led on" data-index="80" data-row="7" data-col="5" data-on="0" x="422.865" y="552.049" width="55.861" height="55.861" rx="2.5" ry="2.5" fill="#9d9d9d"/>
+      <rect id="led-081" class="led on" data-index="81" data-row="7" data-col="6" data-on="0" x="487.819" y="552.049" width="55.861" height="55.861" rx="2.5" ry="2.5" fill="#9e9e9e"/>
+      <rect id="led-082" class="led on" data-index="82" data-row="7" data-col="7" data-on="0" x="552.774" y="552.049" width="55.861" height="55.861" rx="2.5" ry="2.5" fill="#9f9f9f"/>
+      <rect id="led-083" class="led on" data-index="83" data-row="7" data-col="8" data-on="0" x="617.729" y="552.049" width="55.861" height="55.861" rx="2.5" ry="2.5" fill="#a0a0a0"/>
+      <rect id="led-084" class="led on" data-index="84" data-row="7" data-col="9" data-on="0" x="682.683" y="552.049" width="55.861" height="55.861" rx="2.5" ry="2.5" fill="#a1a1a1"/>
+      <rect id="led-085" class="led on" data-index="85" data-row="7" data-col="10" data-on="0" x="747.638" y="552.049" width="55.861" height="55.861" rx="2.5" ry="2.5" fill="#a2a2a2"/>
+      <rect id="led-086" class="led on" data-index="86" data-row="7" data-col="11" data-on="0" x="812.592" y="552.049" width="55.861" height="55.861" rx="2.5" ry="2.5" fill="#a3a3a3"/>
+      <rect id="led-087" class="led on" data-index="87" data-row="7" data-col="12" data-on="0" x="877.547" y="552.049" width="55.861" height="55.861" rx="2.5" ry="2.5" fill="#a4a4a4"/>
+    </g>
+    <g id="row-8" data-row="8">
+      <rect id="led-088" class="led on" data-index="88" data-row="8" data-col="0" data-on="0" x="98.092" y="617.028" width="55.861" height="55.861" rx="2.5" ry="2.5" fill="#979797"/>
+      <rect id="led-089" class="led on" data-index="89" data-row="8" data-col="1" data-on="0" x="163.047" y="617.028" width="55.861" height="55.861" rx="2.5" ry="2.5" fill="#969696"/>
+      <rect id="led-090" class="led on" data-index="90" data-row="8" data-col="2" data-on="0" x="228.001" y="617.028" width="55.861" height="55.861" rx="2.5" ry="2.5" fill="#959595"/>
+      <rect id="led-091" class="led on" data-index="91" data-row="8" data-col="3" data-on="0" x="292.956" y="617.028" width="55.861" height="55.861" rx="2.5" ry="2.5" fill="#939393"/>
+      <rect id="led-092" class="led on" data-index="92" data-row="8" data-col="4" data-on="0" x="357.91" y="617.028" width="55.861" height="55.861" rx="2.5" ry="2.5" fill="#929292"/>
+      <rect id="led-093" class="led on" data-index="93" data-row="8" data-col="5" data-on="0" x="422.865" y="617.028" width="55.861" height="55.861" rx="2.5" ry="2.5" fill="#919191"/>
+      <rect id="led-094" class="led on" data-index="94" data-row="8" data-col="6" data-on="0" x="487.819" y="617.028" width="55.861" height="55.861" rx="2.5" ry="2.5" fill="#909090"/>
+      <rect id="led-095" class="led on" data-index="95" data-row="8" data-col="7" data-on="0" x="552.774" y="617.028" width="55.861" height="55.861" rx="2.5" ry="2.5" fill="#8f8f8f"/>
+      <rect id="led-096" class="led on" data-index="96" data-row="8" data-col="8" data-on="0" x="617.729" y="617.028" width="55.861" height="55.861" rx="2.5" ry="2.5" fill="#8e8e8e"/>
+      <rect id="led-097" class="led on" data-index="97" data-row="8" data-col="9" data-on="0" x="682.683" y="617.028" width="55.861" height="55.861" rx="2.5" ry="2.5" fill="#8d8d8d"/>
+      <rect id="led-098" class="led on" data-index="98" data-row="8" data-col="10" data-on="0" x="747.638" y="617.028" width="55.861" height="55.861" rx="2.5" ry="2.5" fill="#8c8c8c"/>
+      <rect id="led-099" class="led on" data-index="99" data-row="8" data-col="11" data-on="0" x="812.592" y="617.028" width="55.861" height="55.861" rx="2.5" ry="2.5" fill="#8b8b8b"/>
+      <rect id="led-100" class="led on" data-index="100" data-row="8" data-col="12" data-on="0" x="877.547" y="617.028" width="55.861" height="55.861" rx="2.5" ry="2.5" fill="#8a8a8a"/>
+    </g>
+    <g id="row-9" data-row="9">
+      <rect id="led-101" class="led on" data-index="101" data-row="9" data-col="1" data-on="0" x="163.047" y="682.007" width="55.861" height="55.861" rx="2.5" ry="2.5" fill="#7e7e7e"/>
+      <rect id="led-102" class="led on" data-index="102" data-row="9" data-col="2" data-on="0" x="228.001" y="682.007" width="55.861" height="55.861" rx="2.5" ry="2.5" fill="#7f7f7f"/>
+      <rect id="led-103" class="led on" data-index="103" data-row="9" data-col="3" data-on="0" x="292.956" y="682.007" width="55.861" height="55.861" rx="2.5" ry="2.5" fill="#808080"/>
+      <rect id="led-104" class="led on" data-index="104" data-row="9" data-col="4" data-on="0" x="357.91" y="682.007" width="55.861" height="55.861" rx="2.5" ry="2.5" fill="#828282"/>
+      <rect id="led-105" class="led on" data-index="105" data-row="9" data-col="5" data-on="0" x="422.865" y="682.007" width="55.861" height="55.861" rx="2.5" ry="2.5" fill="#838383"/>
+      <rect id="led-106" class="led on" data-index="106" data-row="9" data-col="6" data-on="0" x="487.819" y="682.007" width="55.861" height="55.861" rx="2.5" ry="2.5" fill="#848484"/>
+      <rect id="led-107" class="led on" data-index="107" data-row="9" data-col="7" data-on="0" x="552.774" y="682.007" width="55.861" height="55.861" rx="2.5" ry="2.5" fill="#858585"/>
+      <rect id="led-108" class="led on" data-index="108" data-row="9" data-col="8" data-on="0" x="617.729" y="682.007" width="55.861" height="55.861" rx="2.5" ry="2.5" fill="#868686"/>
+      <rect id="led-109" class="led on" data-index="109" data-row="9" data-col="9" data-on="0" x="682.683" y="682.007" width="55.861" height="55.861" rx="2.5" ry="2.5" fill="#878787"/>
+      <rect id="led-110" class="led on" data-index="110" data-row="9" data-col="10" data-on="0" x="747.638" y="682.007" width="55.861" height="55.861" rx="2.5" ry="2.5" fill="#888888"/>
+      <rect id="led-111" class="led on" data-index="111" data-row="9" data-col="11" data-on="0" x="812.592" y="682.007" width="55.861" height="55.861" rx="2.5" ry="2.5" fill="#898989"/>
+    </g>
+    <g id="row-10" data-row="10">
+      <rect id="led-112" class="led on" data-index="112" data-row="10" data-col="1" data-on="0" x="163.047" y="746.986" width="55.861" height="55.861" rx="2.5" ry="2.5" fill="#7d7d7d"/>
+      <rect id="led-113" class="led on" data-index="113" data-row="10" data-col="2" data-on="0" x="228.001" y="746.986" width="55.861" height="55.861" rx="2.5" ry="2.5" fill="#7c7c7c"/>
+      <rect id="led-114" class="led on" data-index="114" data-row="10" data-col="3" data-on="0" x="292.956" y="746.986" width="55.861" height="55.861" rx="2.5" ry="2.5" fill="#7b7b7b"/>
+      <rect id="led-115" class="led on" data-index="115" data-row="10" data-col="4" data-on="0" x="357.91" y="746.986" width="55.861" height="55.861" rx="2.5" ry="2.5" fill="#7a7a7a"/>
+      <rect id="led-116" class="led on" data-index="116" data-row="10" data-col="5" data-on="0" x="422.865" y="746.986" width="55.861" height="55.861" rx="2.5" ry="2.5" fill="#797979"/>
+      <rect id="led-117" class="led on" data-index="117" data-row="10" data-col="6" data-on="0" x="487.819" y="746.986" width="55.861" height="55.861" rx="2.5" ry="2.5" fill="#787878"/>
+      <rect id="led-118" class="led on" data-index="118" data-row="10" data-col="7" data-on="0" x="552.774" y="746.986" width="55.861" height="55.861" rx="2.5" ry="2.5" fill="#777777"/>
+      <rect id="led-119" class="led on" data-index="119" data-row="10" data-col="8" data-on="0" x="617.729" y="746.986" width="55.861" height="55.861" rx="2.5" ry="2.5" fill="#767676"/>
+      <rect id="led-120" class="led on" data-index="120" data-row="10" data-col="9" data-on="0" x="682.683" y="746.986" width="55.861" height="55.861" rx="2.5" ry="2.5" fill="#757575"/>
+      <rect id="led-121" class="led on" data-index="121" data-row="10" data-col="10" data-on="0" x="747.638" y="746.986" width="55.861" height="55.861" rx="2.5" ry="2.5" fill="#747474"/>
+      <rect id="led-122" class="led on" data-index="122" data-row="10" data-col="11" data-on="0" x="812.592" y="746.986" width="55.861" height="55.861" rx="2.5" ry="2.5" fill="#737373"/>
+    </g>
+    <g id="row-11" data-row="11">
+      <rect id="led-123" class="led on" data-index="123" data-row="11" data-col="2" data-on="0" x="228.001" y="811.965" width="55.861" height="55.861" rx="2.5" ry="2.5" fill="#696969"/>
+      <rect id="led-124" class="led on" data-index="124" data-row="11" data-col="3" data-on="0" x="292.956" y="811.965" width="55.861" height="55.861" rx="2.5" ry="2.5" fill="#6a6a6a"/>
+      <rect id="led-125" class="led on" data-index="125" data-row="11" data-col="4" data-on="0" x="357.91" y="811.965" width="55.861" height="55.861" rx="2.5" ry="2.5" fill="#6b6b6b"/>
+      <rect id="led-126" class="led on" data-index="126" data-row="11" data-col="5" data-on="0" x="422.865" y="811.965" width="55.861" height="55.861" rx="2.5" ry="2.5" fill="#6c6c6c"/>
+      <rect id="led-127" class="led on" data-index="127" data-row="11" data-col="6" data-on="0" x="487.819" y="811.965" width="55.861" height="55.861" rx="2.5" ry="2.5" fill="#6e6e6e"/>
+      <rect id="led-128" class="led on" data-index="128" data-row="11" data-col="7" data-on="0" x="552.774" y="811.965" width="55.861" height="55.861" rx="2.5" ry="2.5" fill="#6f6f6f"/>
+      <rect id="led-129" class="led on" data-index="129" data-row="11" data-col="8" data-on="0" x="617.729" y="811.965" width="55.861" height="55.861" rx="2.5" ry="2.5" fill="#707070"/>
+      <rect id="led-130" class="led on" data-index="130" data-row="11" data-col="9" data-on="0" x="682.683" y="811.965" width="55.861" height="55.861" rx="2.5" ry="2.5" fill="#717171"/>
+      <rect id="led-131" class="led on" data-index="131" data-row="11" data-col="10" data-on="0" x="747.638" y="811.965" width="55.861" height="55.861" rx="2.5" ry="2.5" fill="#727272"/>
+    </g>
+    <g id="row-12" data-row="12">
+      <rect id="led-132" class="led on" data-index="132" data-row="12" data-col="4" data-on="0" x="357.91" y="876.944" width="55.861" height="55.861" rx="2.5" ry="2.5" fill="#686868"/>
+      <rect id="led-133" class="led on" data-index="133" data-row="12" data-col="5" data-on="0" x="422.865" y="876.944" width="55.861" height="55.861" rx="2.5" ry="2.5" fill="#676767"/>
+      <rect id="led-134" class="led on" data-index="134" data-row="12" data-col="6" data-on="0" x="487.819" y="876.944" width="55.861" height="55.861" rx="2.5" ry="2.5" fill="#666666"/>
+      <rect id="led-135" class="led on" data-index="135" data-row="12" data-col="7" data-on="0" x="552.774" y="876.944" width="55.861" height="55.861" rx="2.5" ry="2.5" fill="#656565"/>
+      <rect id="led-136" class="led on" data-index="136" data-row="12" data-col="8" data-on="0" x="617.729" y="876.944" width="55.861" height="55.861" rx="2.5" ry="2.5" fill="#646464"/>
+    </g>
+  </g>
+</svg>
